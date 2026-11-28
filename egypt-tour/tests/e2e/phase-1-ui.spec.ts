@@ -109,9 +109,10 @@ test("tourist and agency dashboards use real navigation labels in English and Ar
   await page.getByLabel("Password", { exact: true }).fill(demoPassword);
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("link", { name: "Explore destinations" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Explore journeys" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Find guides" })).toBeVisible();
+  const touristShortcuts = page.getByRole("region", { name: "EXPLORE EGYPT TOUR" });
+  await expect(touristShortcuts.getByRole("link", { name: "Explore destinations" })).toBeVisible();
+  await expect(touristShortcuts.getByRole("link", { name: "Explore journeys" })).toBeVisible();
+  await expect(touristShortcuts.getByRole("link", { name: "Find guides" })).toBeVisible();
   await expect(page.getByText("$3", { exact: true })).toHaveCount(0);
   await page.screenshot({ path: resolve(phase3ScreenshotDirectory, "tourist-dashboard-en.png"), fullPage: true, animations: "disabled" });
 
@@ -119,7 +120,8 @@ test("tourist and agency dashboards use real navigation labels in English and Ar
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("heading", { name: "ملفك الشخصي" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "حجوزاتك" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "استكشف الوجهات" })).toBeVisible();
+  const touristShortcutsArabic = page.getByRole("region", { name: "استكشف إيجيبت تور" });
+  await expect(touristShortcutsArabic.getByRole("link", { name: "استكشف الوجهات" })).toBeVisible();
   await page.screenshot({ path: resolve(phase3ScreenshotDirectory, "tourist-dashboard-ar.png"), fullPage: true, animations: "disabled" });
 
   const agencyPage = await browser.newPage();
@@ -130,12 +132,15 @@ test("tourist and agency dashboards use real navigation labels in English and Ar
   await agencyPage.getByRole("button", { name: "Log in" }).click();
   await expect(agencyPage).toHaveURL(/\/dashboard$/);
   await expect(agencyPage.getByRole("heading", { name: "Nile Horizon Tours" })).toBeVisible();
-  await expect(agencyPage.getByRole("link", { name: "Find guides" })).toBeVisible();
+  const agencyShortcuts = agencyPage.getByRole("navigation", { name: "Agency shortcuts" });
+  await expect(agencyShortcuts.getByRole("link", { name: "Find guides" })).toBeVisible();
   await expect(agencyPage.getByText("$3", { exact: true })).toHaveCount(0);
   await agencyPage.screenshot({ path: resolve(phase3ScreenshotDirectory, "agency-dashboard-en.png"), fullPage: true, animations: "disabled" });
   await agencyPage.getByRole("button", { name: "العربية" }).click();
   await expect(agencyPage.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(agencyPage.getByRole("heading", { name: "إضافة مرشد" })).toBeVisible();
+  const agencyShortcutsArabic = agencyPage.getByRole("navigation", { name: "اختصارات الوكالة" });
+  await expect(agencyShortcutsArabic.getByRole("link", { name: "اعثر على مرشد" })).toBeVisible();
   await expect(agencyPage.getByRole("heading", { name: "طلبات الحجز الواردة" })).toBeVisible();
   await expect(agencyPage.getByText("$3", { exact: true })).toHaveCount(0);
   await agencyPage.screenshot({ path: resolve(phase3ScreenshotDirectory, "agency-dashboard-ar.png"), fullPage: true, animations: "disabled" });
