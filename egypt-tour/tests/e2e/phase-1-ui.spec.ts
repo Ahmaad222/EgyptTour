@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 
 const screenshotDirectory = resolve("docs/phase-1-screenshots");
 const phase3ScreenshotDirectory = resolve("docs/phase-3-screenshots");
+const demoPassword = process.env.SEED_DEMO_PASSWORD ?? "Demo-12345!";
 const viewports = [1440, 1024, 768, 390, 360];
 const publicRoutes = ["/", "/destinations", "/guides", "/tours", "/login", "/register", "/register/agency", "/forgot-password", "/reset-password", "/verify"];
 
@@ -105,7 +106,7 @@ test("tourist and agency dashboards use real navigation labels in English and Ar
   await page.setViewportSize({ width: 1440, height: 940 });
   await page.goto("/login");
   await page.getByLabel("Email address").fill("emma@tourist.local");
-  await page.getByLabel("Password", { exact: true }).fill("Demo-12345!");
+  await page.getByLabel("Password", { exact: true }).fill(demoPassword);
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("link", { name: "Explore destinations" })).toBeVisible();
@@ -125,7 +126,7 @@ test("tourist and agency dashboards use real navigation labels in English and Ar
   await agencyPage.setViewportSize({ width: 1440, height: 940 });
   await agencyPage.goto("/login");
   await agencyPage.getByLabel("Email address").fill("owner@nilehorizon.local");
-  await agencyPage.getByLabel("Password", { exact: true }).fill("Demo-12345!");
+  await agencyPage.getByLabel("Password", { exact: true }).fill(demoPassword);
   await agencyPage.getByRole("button", { name: "Log in" }).click();
   await expect(agencyPage).toHaveURL(/\/dashboard$/);
   await expect(agencyPage.getByRole("heading", { name: "Nile Horizon Tours" })).toBeVisible();
