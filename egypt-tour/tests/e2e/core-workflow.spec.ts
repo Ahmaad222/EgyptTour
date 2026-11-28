@@ -467,7 +467,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await page.getByRole("link", { name: new RegExp(tourName) }).click();
     await expect(page.getByRole("heading", { name: tourName })).toBeVisible();
     await page.goto(`/guides/${dbGuide.id}`);
-    const bookingForm = page.getByRole("heading", { name: "Request a journey" }).locator("..").locator("form");
+    const bookingForm = page.getByRole("heading", { name: "Request a booking" }).locator("..").locator("form");
     await bookingForm.getByLabel("Start date").fill("2031-04-10");
     await bookingForm.getByLabel("End date").fill("2031-04-11");
     await bookingForm.getByLabel("Group size").fill("2");
@@ -481,7 +481,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { name: "Your bookings" })).toBeVisible();
     const touristBookingRow = page.getByRole("row").filter({ hasText: tourName });
-    await expect(touristBookingRow.getByText("PENDING_AGENCY")).toBeVisible();
+    await expect(touristBookingRow.getByText("PENDING AGENCY")).toBeVisible();
     expect((await page.request.patch(`/api/bookings/${(await prisma.booking.findFirstOrThrow({ where: { touristId, guideId: dbGuide.id, status: "PENDING_AGENCY" }, orderBy: { createdAt: "desc" }, select: { id: true } })).id}`, { headers: { origin: "http://localhost:3100" }, data: { action: "confirm", finalPrice: 275 } })).status()).toBe(403);
     const personalBookings = await page.request.get("/api/bookings");
     expect(personalBookings.status()).toBe(200);
@@ -515,7 +515,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await expect.poll(async () => (await prisma.booking.findUnique({ where: { id: supervisedBooking.id } }))?.status).toBe("CANCELLED");
 
     await page.goto(`/guides/${dbGuide.id}`);
-    const cancelForm = page.getByRole("heading", { name: "Request a journey" }).locator("..").locator("form");
+    const cancelForm = page.getByRole("heading", { name: "Request a booking" }).locator("..").locator("form");
     await cancelForm.getByLabel("Start date").fill("2031-05-10");
     await cancelForm.getByLabel("End date").fill("2031-05-11");
     await cancelForm.getByLabel("Group size").fill("1");

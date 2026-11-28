@@ -1,19 +1,20 @@
 import Link from "next/link";
+import { t, type Locale } from "@/lib/i18n";
 
-export function SiteFooter() {
+export function SiteFooter({ locale }: { locale: Locale }) {
   return (
     <footer className="site-footer">
       <div className="footer-inner">
         <div className="footer-brand-block">
           <Link className="brand brand-footer" href="/">Egypt<span>Tour</span></Link>
-          <p>Local knowledge, thoughtful journeys, and more ways to meet Egypt.</p>
+          <p>{t(locale, "footer.tagline")}</p>
         </div>
         <div className="footer-links">
-          <div><span className="footer-label">Explore</span><Link href="/tours">Tours</Link><Link href="/guides">Local guides</Link><Link href="/destinations">Destinations</Link></div>
-          <div><span className="footer-label">Your account</span><Link href="/login">Log in</Link><Link href="/register">Create account</Link><Link href="/register/agency">Partner with us</Link></div>
+          <div><span className="footer-label">{t(locale, "footer.explore")}</span><Link href="/tours">{t(locale, "nav.tours")}</Link><Link href="/guides">{t(locale, "nav.guides")}</Link><Link href="/destinations">{t(locale, "nav.destinations")}</Link></div>
+          <div><span className="footer-label">{t(locale, "footer.account")}</span><Link href="/login">{t(locale, "nav.login")}</Link><Link href="/register">{t(locale, "footer.createAccount")}</Link><Link href="/register/agency">{t(locale, "footer.partner")}</Link></div>
         </div>
       </div>
-      <div className="footer-bottom"><span>© Egypt Tour</span><span>Made for discovering Egypt</span></div>
+      <div className="footer-bottom"><span>© Egypt Tour</span><span>{t(locale, "footer.madeFor")}</span></div>
     </footer>
   );
 }

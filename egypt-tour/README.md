@@ -12,6 +12,8 @@ The supplied ZIP extracts into the `egypt-tour/` project directory. Run all comm
 - [Product decision register](docs/PRODUCT_DECISIONS.md)
 - [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
 - [Project baseline audit](docs/PROJECT_BASELINE.md)
+- [Phase 3 preview readiness](docs/PHASE_3_PREVIEW_READINESS.md)
+- [Team preview walkthrough](docs/TEAM_PREVIEW_WALKTHROUGH.md)
 
 ## Requirements
 
@@ -72,6 +74,10 @@ With the example `.env` and `SEED_DEMO=true`, local demo logins share this devel
 | Tourist | `emma@tourist.local` |
 
 The seed refuses to promote an existing ordinary user to Super Admin. Choose an unused admin email or repair the local account deliberately. Do not reuse demo credentials outside a private development database.
+
+## Language behavior
+
+English is the default language. Visitors can switch to Arabic from the persistent language selector in the desktop header or mobile menu. The selection is stored in the `egypt-tour-locale` cookie; Arabic sets the document direction to RTL. The current bilingual release localizes the public navigation, discovery pages, key detail labels, booking request form and account entry forms. Supplier-authored names, bios and catalogue descriptions remain in the language supplied by the agency until translated content is provided.
 
 ## Features in this prototype
 
