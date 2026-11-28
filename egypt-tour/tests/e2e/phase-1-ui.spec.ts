@@ -21,6 +21,7 @@ test("public pages stay within the viewport at required widths and save visual e
       expect(scrollWidth, `${route} has horizontal overflow at ${width}px`).toBeLessThanOrEqual(width);
     }
     await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Discover Egypt. Make it yours." })).toBeVisible();
     await page.screenshot({ path: resolve(screenshotDirectory, `home-${width}.png`), fullPage: true, animations: "disabled" });
   }
 
@@ -28,6 +29,7 @@ test("public pages stay within the viewport at required widths and save visual e
     await page.setViewportSize({ width, height: 940 });
     for (const route of routes) {
       await page.goto(route);
+      await expect(page.locator("main h1").first()).toBeVisible();
       await page.screenshot({ path: resolve(screenshotDirectory, `${route.slice(1).replaceAll("/", "-") || "home"}-${width}.png`), fullPage: true, animations: "disabled" });
     }
   }
@@ -49,6 +51,7 @@ test("public pages stay within the viewport at required widths and save visual e
   if (tourHref) {
     await page.goto(tourHref);
     await expect(page.getByRole("heading", { name: "Choose a local guide." })).toBeVisible();
+    await expect(page.locator(".tour-detail-hero__photo img")).toBeVisible();
     await page.screenshot({ path: resolve(screenshotDirectory, "tour-detail-1440.png"), fullPage: true, animations: "disabled" });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: resolve(screenshotDirectory, "tour-detail-390.png"), fullPage: true, animations: "disabled" });
