@@ -5,7 +5,9 @@
 **Purpose:** Translate the proposed sitemap and critical journeys into responsive screen structures before high-fidelity brand work.  
 **Constraint:** Wireframes use only content and actions supported by the current baseline. The English-default/Arabic-switch selector is approved; the independent guide workspace remains a future concept pending permission decisions.
 
-## 1. Public homepage\n\n**Language behavior:** English loads by default. The persistent EN / العربية control switches the current experience to Arabic and changes layout direction to RTL; the visitor preference is retained between visits.
+## 1. Public homepage
+
+**Language behavior:** English loads by default. The persistent EN / العربية control switches the current experience to Arabic and changes layout direction to RTL; the visitor preference is retained between visits.
 
 ### Desktop
 
