@@ -1,6 +1,6 @@
 # Egypt Tour — Phase 2 UX Research & Information Architecture
 
-**Status:** Draft v0.1 — prepared for product-owner review; not validated with representative users.  
+**Status:** Draft v0.2 — English-default/Arabic-switch decision approved; not validated with representative users.  
 **Planning baseline:** 2026-11-28.  
 **Source of truth:** `PRODUCT_REQUIREMENTS.md`, `PRODUCT_DECISIONS.md`, `PROJECT_BASELINE.md`, `RBAC_MATRIX.md`, the approved `DEVELOPMENT_ROADMAP.md`, and the current App Router implementation.  
 **Scope:** Information architecture, personas/top tasks, route map, role workspaces, critical journeys, research plan and open decisions. This document does not authorize schema, payment, permission or high-fidelity UI changes.
@@ -11,7 +11,7 @@ Egypt Tour is a bilingual tourism marketplace for international travellers plann
 
 The IA must preserve the approved request-first booking model: the tourist submits a request, the owning agency reviews it and sets the final price when confirming. A pending request does not reserve dates, and the current flow does not collect payment. Do not design the initial release as instant booking or imply that a request is confirmed.
 
-The first geographic catalogue is Cairo & Giza, Luxor, Aswan and the Red Sea. The exact Red Sea launch areas remain undecided. English and Arabic are required from the start of the redesigned experience; English as the default is only a recommendation and is not yet approved.
+The first geographic catalogue is Cairo & Giza, Luxor, Aswan and the Red Sea. The exact Red Sea launch areas remain undecided. English and Arabic are required from the start of the redesigned experience. English is the approved default; visitors can switch to Arabic through a persistent language selector, and Arabic uses a true RTL layout.
 
 A visual refresh already exists in the supplied baseline. Phase 2 defines what users need to find and do; it is not a claim that the future brand, bilingual routing or final dashboard redesign has been implemented.
 
@@ -21,7 +21,7 @@ A visual refresh already exists in the supplied baseline. Phase 2 defines what u
 
 - Primary audience: international tourists; domestic travellers are also supported.
 - Initial regions: Cairo & Giza, Luxor, Aswan and the Red Sea.
-- Initial languages: English and Arabic, with real RTL/LTR layouts.
+- Initial languages: English and Arabic, with real RTL/LTR layouts. English is the approved default and the visitor can switch to Arabic at any time.
 - Initial booking model: request-first, reviewed by the agency.
 - Platform revenue includes booking commission, but the rate and financial rules are not approved.
 - Every guide should ultimately have an independent account and dashboard.
@@ -207,7 +207,7 @@ This journey is intentionally a target flow only. Invitation lifecycle, multi-ag
 - Destination brochures are editorial planning pages; clearly distinguish informational ideas from live supplier inventory.
 - Tour and guide details must disclose the existing price basis: guide daily fee versus one-time tour fee per booking.
 - English and Arabic require equivalent navigation, content hierarchy, forms, validation, status labels and help text. RTL must change layout behavior, not only text alignment.
-- Locale persistence and the default-locale policy are unresolved. English is a recommendation, not an approved default.
+- The approved language policy is English by default with an explicit Arabic switch. The preference persists between visits; switching to Arabic changes document direction to RTL.
 - Use localized, descriptive empty, loading, error, verification and booking-state messages. Avoid blank panels when no listings or matches exist.
 
 ## 8. UX research plan — not yet conducted
@@ -258,7 +258,6 @@ These items are copied from the approved decision register; this document does n
 | ID | Open decision | IA impact |
 |---|---|---|
 | OPEN-001 | Which Red Sea areas launch first? | Region navigation, destination index and launch content |
-| OPEN-002 | English default or browser-preference locale? | First-visit language behavior and locale persistence |
 | OPEN-003 | Can guides edit their own profile, or only request changes? | Guide workspace navigation and actions |
 | OPEN-004 | Can guides accept/decline assignments, or does the agency retain exclusive booking authority? | Guide booking queue and status actions |
 | OPEN-005 | Can a guide work with one agency or multiple agencies? | Guide account linking and workspace context |
