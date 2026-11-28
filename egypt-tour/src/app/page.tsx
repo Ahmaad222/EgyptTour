@@ -53,7 +53,7 @@ export default async function Home() {
         <div className="hero-visual">
           <PlacePhoto place={{ city: "Giza", name: "Giza Pyramids" }} className="hero-image" priority sizes="100vw" />
           <div className="hero-image-shade" />
-          <div className="hero-image-caption"><span>EGYPT · MADE PERSONAL</span><span>LOCAL KNOWLEDGE. REAL EXPERIENCES.</span></div>
+          <div className="hero-image-caption"><span>{t(locale, "home.heroCaptionOne")}</span><span>{t(locale, "home.heroCaptionTwo")}</span></div>
         </div>
         <div className="hero-copy">
           <p className="eyebrow">{t(locale, "home.eyebrow")}</p>
@@ -66,27 +66,27 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="search-band" aria-label="Search Egypt Tour">
+      <section className="search-band" aria-label={locale === "ar" ? "البحث في إيجيبت تور" : "Search Egypt Tour"}>
         <div className="search-band__intro"><p className="eyebrow">{t(locale, "home.searchEyebrow")}</p><h2>{t(locale, "home.searchTitle")}</h2></div>
         {dbReady ? <DiscoverySearch cities={cities} languages={languages} locale={locale} /> : <p className="empty">{t(locale, "common.unavailable")}</p>}
       </section>
 
-      {!dbReady && <p className="notice">Live listings are temporarily unavailable. Connect the development database to explore current guides and journeys.</p>}
+      {!dbReady && <p className="notice">{t(locale, "home.liveUnavailable")}</p>}
 
       <section className="section section-destinations">
         <SectionHeading eyebrow={t(locale, "home.destinationEyebrow")} title={t(locale, "home.destinationTitle")} href="/destinations" linkLabel={t(locale, "home.viewDestinations")} />
-        {destinationCards.length ? <div className="destination-grid">{destinationCards.map((place) => <DestinationCard destination={place} key={place.id} locale={locale} />)}</div> : <div className="empty-state"><p>{t(locale, "common.noDestinations")}</p><Link className="text-link" href="/tours">Explore available journeys ↗</Link></div>}
+        {destinationCards.length ? <div className="destination-grid">{destinationCards.map((place) => <DestinationCard destination={place} key={place.id} locale={locale} />)}</div> : <div className="empty-state"><p>{t(locale, "common.noDestinations")}</p><Link className="text-link" href="/tours">{t(locale, "home.exploreAvailable")} ↗</Link></div>}
       </section>
 
       <section className="section section-tours">
         <SectionHeading eyebrow={t(locale, "home.agencyEyebrow")} title={t(locale, "home.journeysTitle")} href="/tours" linkLabel={t(locale, "home.viewJourneys")} />
-        {tourCards.length ? <div className="tour-grid">{tourCards.map((tour) => <TourCard tour={tour} key={tour.id} locale={locale} />)}</div> : <div className="empty-state"><p>{t(locale, "common.noJourneys")}</p><Link className="text-link" href="/guides">Explore local guides ↗</Link></div>}
+        {tourCards.length ? <div className="tour-grid">{tourCards.map((tour) => <TourCard tour={tour} key={tour.id} locale={locale} />)}</div> : <div className="empty-state"><p>{t(locale, "common.noJourneys")}</p><Link className="text-link" href="/guides">{t(locale, "home.exploreLocalGuides")} ↗</Link></div>}
       </section>
 
       <section className="guides-section">
         <div className="section guides-section__inner">
           <SectionHeading eyebrow={t(locale, "home.peopleEyebrow")} title={t(locale, "home.guidesTitle")} href="/guides" linkLabel={t(locale, "home.viewGuides")} />
-          {guides.length ? <div className="guide-grid">{guides.slice(0, 3).map((guide) => <GuideCard guide={guide} key={guide.id} locale={locale} />)}</div> : <div className="empty-state"><p>{t(locale, "common.noGuides")}</p><Link className="text-link" href="/destinations">Browse destinations ↗</Link></div>}
+          {guides.length ? <div className="guide-grid">{guides.slice(0, 3).map((guide) => <GuideCard guide={guide} key={guide.id} locale={locale} />)}</div> : <div className="empty-state"><p>{t(locale, "common.noGuides")}</p><Link className="text-link" href="/destinations">{t(locale, "home.browseDestinations")} ↗</Link></div>}
         </div>
       </section>
 
