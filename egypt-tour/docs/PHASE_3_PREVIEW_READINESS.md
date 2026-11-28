@@ -23,7 +23,7 @@ This application is not a static website. It uses server-side Next.js routes, Pr
 
 | Setting / service | Requirement |
 |---|---|
-| GitHub connection | **Blocking:** Install the Vercel GitHub App for the account/team and grant access to `Ahmaad222/EgyptTour`. Login Connection alone does not grant Vercel's build service repository access. |
+| GitHub connection | **Blocking:** Install the [Vercel GitHub App](https://github.com/apps/vercel/installations/new) and grant access to `Ahmaad222/EgyptTour`. Login Connection alone does not grant Vercel's build service repository access. |
 | Hosting | **Provisioned:** Vercel project `egypt-tour-team-preview`, Root Directory `egypt-tour`, Node.js 22, build command `npm run build:vercel`, Preview-only Vercel Authentication. Git repository link awaits GitHub App installation. |
 | Runtime | Node.js 22 |
 | Database | **Provisioned:** dedicated Neon PostgreSQL 16 Preview project (`egypt-tour-preview`) in EU Central; configure its connection securely in Vercel Preview. Do not reuse production or CI databases |
@@ -46,7 +46,7 @@ The public discovery pages, tourist dashboard, agency workspace and request-firs
 
 ## 4. Database and content preparation
 
-1. Install the Vercel GitHub App from the Vercel import flow / GitHub App installation page and grant access to `Ahmaad222/EgyptTour`. This is separate from Vercel Login Connections.
+1. Install the [Vercel GitHub App](https://github.com/apps/vercel/installations/new) on the GitHub account that owns `Ahmaad222/EgyptTour`. Choose **Only select repositories**, select `EgyptTour`, review the requested permissions and click **Install**. This is separate from Vercel Login Connections.
 2. Link the already provisioned `egypt-tour-team-preview` Vercel project to repository `Ahmaad222/EgyptTour` with Root Directory `egypt-tour`. Keep Preview deployment protection enabled.
 3. Provision a dedicated preview PostgreSQL database.
 4. Set `DATABASE_URL` in the Vercel Preview environment.
