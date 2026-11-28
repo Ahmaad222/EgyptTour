@@ -1,11 +1,11 @@
 # Egypt Tour — Phase 2 Low-Fidelity Wireframe Blueprint
 
-**Status:** Draft v0.1 — structural concepts only; not usability-tested or approved.  
+**Status:** Draft v0.2 — structural concepts only; language policy approved; not usability-tested.  
 **Related IA:** `PHASE_2_UX_INFORMATION_ARCHITECTURE.md`.  
 **Purpose:** Translate the proposed sitemap and critical journeys into responsive screen structures before high-fidelity brand work.  
-**Constraint:** Wireframes use only content and actions supported by the current baseline. Any future guide workspace or locale control is clearly marked as target behavior.
+**Constraint:** Wireframes use only content and actions supported by the current baseline. The English-default/Arabic-switch selector is approved; the independent guide workspace remains a future concept pending permission decisions.
 
-## 1. Public homepage
+## 1. Public homepage\n\n**Language behavior:** English loads by default. The persistent EN / العربية control switches the current experience to Arabic and changes layout direction to RTL; the visitor preference is retained between visits.
 
 ### Desktop
 
