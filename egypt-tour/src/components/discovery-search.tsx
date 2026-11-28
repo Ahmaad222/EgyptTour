@@ -21,7 +21,7 @@ export function DiscoverySearch({ cities, languages, locale = "en" }: { cities: 
         {mode === "guides" && <label className="search-field"><span>{t(locale, "search.language")}</span>
           <select name="language" defaultValue=""><option value="">{t(locale, "search.anyLanguage")}</option>{languages.map((language) => <option key={language} value={language}>{language}</option>)}</select>
         </label>}
-        <button className="button button-dark search-submit" type="submit">{mode === "tours" ? t(locale, "home.exploreJourneys") : t(locale, "search.submit")}<span aria-hidden="true">↗</span></button>
+        <button className="button button-dark search-submit" type="submit">{mode === "tours" ? t(locale, "home.exploreJourneys") : t(locale, "search.submitGuides")}<span aria-hidden="true">↗</span></button>
       </form>
     </div>
   );
