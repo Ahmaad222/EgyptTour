@@ -12,7 +12,7 @@ This register separates approved decisions from recommendations and unresolved q
 | PD-004 | Keep request-first booking with agency review for the initial release. | 2026-11-28 |
 | PD-005 | Platform revenue model includes commission from bookings. Exact rate and financial rules remain undecided. | 2026-11-28 |
 | PD-006 | Every guide should have an independent account and dashboard. | 2026-11-28 |
-| PD-007 | A redesign is allowed; the visual identity must clearly communicate Egyptian tourism. | 2026-11-28 
+| PD-007 | A redesign is allowed; the visual identity must clearly communicate Egyptian tourism. | 2026-11-28 |
 | PD-008 | English is the default language. Visitors can switch to Arabic using a persistent language selector; Arabic pages use right-to-left layout. | 2026-11-28 |
 
 ## Recommended, awaiting approval
