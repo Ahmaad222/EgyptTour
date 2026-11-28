@@ -19,14 +19,14 @@
 
 ## 2. Hosted preview prerequisites
 
-This application is not a static website. It uses server-side Next.js routes, Prisma, PostgreSQL, authentication sessions and private document storage. A team Preview requires:
+This application is not a static website. It uses server-side Next.js routes, Prisma, PostgreSQL and authentication sessions. A dedicated Neon PostgreSQL 16 Preview project has now been provisioned in the EU Central region; its connection string is held outside the repository and must be configured as the Vercel Preview `DATABASE_URL`. A Vercel project cannot yet be linked because the connected Vercel account needs a GitHub Login Connection for `Ahmaad222/EgyptTour`. A team Preview requires:
 
 | Setting / service | Requirement |
 |---|---|
-| GitHub connection | Add a GitHub Login Connection to the Vercel account/team so Vercel can access `Ahmaad222/EgyptTour` |
+| GitHub connection | **Blocking:** Add a GitHub Login Connection to the Vercel account/team and authorize `Ahmaad222/EgyptTour`; Vercel project creation currently returns a connection-required error |
 | Hosting | Vercel project connected to this repository; set the project Root Directory to `egypt-tour` |
 | Runtime | Node.js 22 |
-| Database | A dedicated PostgreSQL 16 preview database; do not reuse production or CI databases |
+| Database | **Provisioned:** dedicated Neon PostgreSQL 16 Preview project (`egypt-tour-preview`) in EU Central; configure its connection securely in Vercel Preview. Do not reuse production or CI databases |
 | `DATABASE_URL` | Connection string for the preview database |
 | `APP_ORIGIN` | Exact HTTPS preview/custom domain used by the app |
 | `SEED_ADMIN_EMAIL` | Unique owner-controlled admin email |
@@ -71,9 +71,10 @@ The production seed intentionally skips demo accounts/data. The only exception i
 
 ## 5. Release checks
 
-- [ ] GitHub Login Connection is configured in Vercel.
+- [ ] GitHub Login Connection is configured in Vercel (current deployment blocker).
 - [ ] Vercel project is connected and a Preview deployment URL is returned.
-- [ ] Preview database is isolated from production and CI.
+- [x] Dedicated Preview database is provisioned separately from production and CI.
+- [ ] Preview database connection string is added as the Vercel Preview `DATABASE_URL` secret.
 - [ ] Vercel Root Directory is `egypt-tour` and the deployment uses `npm run build:vercel`.
 - [ ] Preview-only demo seeding is explicitly enabled with a separate random password.
 - [ ] Vercel Deployment Protection is enabled before sharing demo access.
