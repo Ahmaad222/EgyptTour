@@ -11,6 +11,8 @@ async function ResetPasswordContent({ searchParams }: ResetPageProps) {
   return <main className="page-shell"><p className="eyebrow">{t(locale, "auth.recoveryEyebrow")}</p><h1 className="page-title">{t(locale, "auth.choosePassword")}</h1><PasswordResetForm mode="reset" token={token} locale={locale}/></main>;
 }
 
+export const instant = false;
+
 export default function ResetPage({ searchParams }: ResetPageProps) {
   return <><Header/><Suspense fallback={<main className="page-shell" aria-busy="true">Loading reset details…</main>}><ResetPasswordContent searchParams={searchParams}/></Suspense></>;
 }
