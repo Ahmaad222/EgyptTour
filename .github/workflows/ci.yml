@@ -111,7 +111,13 @@ jobs:
           RUN_PG_INTEGRATION: "true"
 
       - name: Build production application
-        run: npm run build
+        env:
+          NODE_ENV: production
+          VERCEL_ENV: preview
+          ALLOW_PREVIEW_DEMO_SEED: "true"
+          SEED_DEMO: "true"
+          SEED_DEMO_PASSWORD: ci-preview-demo-password-2026
+        run: npm run build:vercel
 
       - name: Install Chromium for browser tests
         run: npx playwright install --with-deps chromium
