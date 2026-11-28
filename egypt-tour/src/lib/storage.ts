@@ -4,7 +4,19 @@ import { randomUUID } from "node:crypto";
 
 const root = process.env.PRIVATE_UPLOAD_DIR || path.join(process.cwd(), ".private_uploads");
 export type StoredPrivateFile = { key: string; sizeBytes: number; mimeType: string; fileName: string };
+
+export class PrivateStorageUnavailableError extends Error {
+  constructor() {
+    super("Private document uploads and downloads are disabled on this preview until persistent private object storage is configured.");
+    this.name = "PrivateStorageUnavailableError";
+  }
+}
+
+function assertPrivateStorageAvailable() {
+  if (process.env.VERCEL === "1") throw new PrivateStorageUnavailableError();
+}
 export async function savePrivateFile(file: File, directory = root): Promise<StoredPrivateFile> {
+  assertPrivateStorageAvailable();
   if (file.size < 1 || file.size > 5 * 1024 * 1024) throw new Error("Files must be between 1 byte and 5 MB.");
   const ext = path.extname(file.name).toLowerCase();
   const allowed: Record<string, string[]> = { ".pdf": ["application/pdf"], ".jpg": ["image/jpeg"], ".jpeg": ["image/jpeg"], ".png": ["image/png"] };
@@ -24,8 +36,8 @@ function safeKey(key: string) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) throw new Error("Invalid private storage key.");
   return key;
 }
-export async function readPrivateFile(key: string, directory = root) { return readFile(path.join(/*turbopackIgnore: true*/ directory, safeKey(key))); }
-export async function deletePrivateFile(key: string, directory = root) { await rm(path.join(/*turbopackIgnore: true*/ directory, safeKey(key)), { force: true }); }
+export async function readPrivateFile(key: string, directory = root) { assertPrivateStorageAvailable(); return readFile(path.join(/*turbopackIgnore: true*/ directory, safeKey(key))); }
+export async function deletePrivateFile(key: string, directory = root) { assertPrivateStorageAvailable(); await rm(path.join(/*turbopackIgnore: true*/ directory, safeKey(key)), { force: true }); }
 
 export async function saveAndCreatePrivateRecord<T>(file: File, createRecord: (stored: StoredPrivateFile) => Promise<T>, directory = root) {
   const stored = await savePrivateFile(file, directory);
