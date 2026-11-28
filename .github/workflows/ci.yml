@@ -23,18 +23,33 @@ jobs:
   quality:
     name: Lint, typecheck, tests and production build
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: egypt_tour_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d egypt_tour_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: egypt-tour
     env:
-      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/egypt_tour_ci?schema=public
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/egypt_tour_test?schema=public
+      DATABASE_URL_TEST: postgresql://ci:ci@127.0.0.1:5432/egypt_tour_test?schema=public
       APP_ORIGIN: http://localhost:3000
       PRIVATE_UPLOAD_DIR: /tmp/egypt-tour-private-uploads
       SEED_ADMIN_EMAIL: admin@ci.local
       SEED_ADMIN_PASSWORD: ci-only-not-used-2026
       SEED_DEMO: "false"
-      RUN_PG_INTEGRATION: "false"
+      RUN_PG_INTEGRATION: "true"
 
     steps:
       - name: Check out repository
@@ -56,6 +71,9 @@ jobs:
       - name: Generate Prisma Client
         run: npx prisma generate
 
+      - name: Apply migrations to isolated CI database
+        run: npx prisma migrate deploy
+
       - name: Run ESLint
         run: npm run lint
 
@@ -64,6 +82,9 @@ jobs:
 
       - name: Run unit tests
         run: npm test
+
+      - name: Run PostgreSQL integration tests
+        run: npm run test:integration
 
       - name: Build production application
         run: npm run build
