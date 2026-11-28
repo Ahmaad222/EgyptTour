@@ -135,5 +135,6 @@ jobs:
             egypt-tour/playwright-report/
             egypt-tour/test-results/
             egypt-tour/docs/phase-1-screenshots/
+            egypt-tour/docs/phase-3-screenshots/
           if-no-files-found: ignore
           retention-days: 7
