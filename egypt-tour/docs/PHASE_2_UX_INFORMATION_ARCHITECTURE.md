@@ -253,11 +253,12 @@ Recruitment should be adjusted to access and availability; this is a target samp
 
 ## 9. Open decisions blocking final IA sign-off
 
-These items are copied from the approved decision register; this document does not silently decide them.
+These items are copied from the approved decision register. OPEN-002 has since been resolved by the product owner: English is the default locale, with an explicit persistent Arabic switch and full RTL behavior. Other items remain open.
 
 | ID | Open decision | IA impact |
 |---|---|---|
 | OPEN-001 | Which Red Sea areas launch first? | Region navigation, destination index and launch content |
+| OPEN-002 | English default or browser-preference locale? | **Resolved:** English is the default; users can switch to Arabic. Persist the selection and apply document-level RTL for Arabic. |
 | OPEN-003 | Can guides edit their own profile, or only request changes? | Guide workspace navigation and actions |
 | OPEN-004 | Can guides accept/decline assignments, or does the agency retain exclusive booking authority? | Guide booking queue and status actions |
 | OPEN-005 | Can a guide work with one agency or multiple agencies? | Guide account linking and workspace context |
@@ -273,7 +274,7 @@ These items are copied from the approved decision register; this document does n
 - [x] English/Arabic and RTL/LTR requirements included as foundational constraints.
 - [ ] Product owner reviews and approves the sitemap and role-specific workspace boundaries.
 - [ ] Representative-user interviews/usability sessions are conducted and findings recorded.
-- [ ] Open decisions affecting launch navigation and guide permissions are resolved or explicitly deferred.
+- [ ] Remaining open decisions affecting launch navigation and guide permissions are resolved or explicitly deferred.
 - [ ] Product owner signs off the flows before Phase 3 high-fidelity UI work.
 
 **Phase 2 status: Draft prepared; acceptance gate is not yet met.** Do not begin high-fidelity redesign or schema/permission changes solely on the basis of this draft.
