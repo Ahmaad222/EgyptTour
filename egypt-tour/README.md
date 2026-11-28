@@ -13,6 +13,7 @@ The supplied ZIP extracts into the `egypt-tour/` project directory. Run all comm
 - [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
 - [Project baseline audit](docs/PROJECT_BASELINE.md)
 - [Phase 3 preview readiness](docs/PHASE_3_PREVIEW_READINESS.md)
+- [Team preview walkthrough](docs/TEAM_PREVIEW_WALKTHROUGH.md)
 
 ## Requirements
 
