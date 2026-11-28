@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { t, type Locale } from "@/lib/i18n";
 
-export function PasswordResetForm({ mode, token }: { mode: "request" | "reset"; token?: string }) {
+export function PasswordResetForm({ mode, token, locale = "en" }: { mode: "request" | "reset"; token?: string; locale?: Locale }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -14,7 +15,7 @@ export function PasswordResetForm({ mode, token }: { mode: "request" | "reset"; 
     const form = new FormData(event.currentTarget);
     const password = String(form.get("password") || "");
     if (mode === "reset" && password.length < 10) {
-      setError("Password must be at least 10 characters.");
+      setError(t(locale, "auth.passwordMinimum"));
       return;
     }
 
@@ -28,14 +29,12 @@ export function PasswordResetForm({ mode, token }: { mode: "request" | "reset"; 
       });
       const data = await response.json();
       if (!response.ok) {
-        setError(data.error || "The request could not be completed. Please try again.");
+        setError(data.error || t(locale, "auth.resetFailed"));
         return;
       }
-      setMessage(mode === "request"
-        ? "If the account exists, a reset link is in the local server console."
-        : "Password updated. You can now log in.");
+      setMessage(t(locale, mode === "request" ? "auth.resetRequestHint" : "auth.passwordUpdated"));
     } catch {
-      setError("The request failed. Please try again.");
+      setError(t(locale, "auth.requestFailed"));
     } finally {
       setBusy(false);
     }
@@ -43,12 +42,12 @@ export function PasswordResetForm({ mode, token }: { mode: "request" | "reset"; 
 
   return <form className="form-card" onSubmit={submit} style={{ maxWidth: 480 }}>
     {mode === "request"
-      ? <label>Email<input type="email" name="email" autoComplete="email" required /></label>
-      : <label>New password<input type="password" name="password" autoComplete="new-password" required /></label>}
+      ? <label>{t(locale, "auth.email")}<input type="email" name="email" autoComplete="email" required /></label>
+      : <label>{t(locale, "auth.newPassword")}<input type="password" name="password" autoComplete="new-password" required /></label>}
     {error && <p className="form-error" role="alert">{error}</p>}
     {message && <p className="message" role="status">{message}</p>}
     <button className="button button-dark" disabled={busy}>
-      {busy ? "Please wait…" : mode === "request" ? "Send reset link" : "Update password"}
+      {busy ? t(locale, "auth.wait") : t(locale, mode === "request" ? "auth.sendResetLink" : "auth.updatePassword")}
     </button>
   </form>;
 }
