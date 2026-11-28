@@ -2,7 +2,7 @@ import { PrismaClient, PlatformRole, AgencyMemberRole, AgencyStatus, GuideStatus
 import bcrypt from "bcryptjs";
 import { DESTINATIONS, TOURS } from "../src/data/destinations";
 const prisma = new PrismaClient();
-const DEMO_PASSWORD = "Demo-12345!"; // Local-only demo credentials; never used in production.
+const LOCAL_DEMO_PASSWORD = "Demo-12345!"; // Local development only; never used in production.
 const agencies = [
   { slug: "nile-horizon-tours", name: "Nile Horizon Tours", city: "Luxor", email: "owner@nilehorizon.local", status: AgencyStatus.APPROVED },
   { slug: "pharaohs-path", name: "Pharaoh’s Path", city: "Cairo & Giza", email: "owner@pharaohspath.local", status: AgencyStatus.APPROVED },
@@ -24,6 +24,8 @@ async function main() {
   const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase(); const password = process.env.SEED_ADMIN_PASSWORD;
   if (!email || !password) throw new Error("Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD before seeding.");
   if (isProd && password.length < 12) throw new Error("Production Super Admin password must contain at least 12 characters.");
+  const allowPreviewDemo = isProd && process.env.VERCEL_ENV === "preview" && process.env.ALLOW_PREVIEW_DEMO_SEED === "true";
+  const shouldSeedDemo = process.env.SEED_DEMO === "true" && (!isProd || allowPreviewDemo);
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing && existing.platformRole !== PlatformRole.SUPER_ADMIN) throw new Error(`${email} already belongs to a normal user. Seed will not promote that account.`);
   if (!existing) await prisma.user.create({ data: { email, name: "Platform Admin", platformRole: PlatformRole.SUPER_ADMIN, passwordHash: await bcrypt.hash(password, 12), emailVerifiedAt: new Date() } });
@@ -33,8 +35,11 @@ async function main() {
     const slug = slugify(d.name);
     await prisma.destination.upsert({ where: { slug }, update: { city: d.city, name: d.name, description: d.description }, create: { slug, ...d } });
   }
-  if (isProd || process.env.SEED_DEMO !== "true") return;
-  const demoHash = await bcrypt.hash(DEMO_PASSWORD, 12); const ids: Record<string,string> = {};
+  if (!shouldSeedDemo) return;
+  const demoPassword = isProd ? process.env.SEED_DEMO_PASSWORD : LOCAL_DEMO_PASSWORD;
+  if (!demoPassword || (isProd && demoPassword.length < 16)) throw new Error("Preview demo password must be set and contain at least 16 characters.");
+  if (demoPassword === password) throw new Error("Preview demo password must differ from the Super Admin password.");
+  const demoHash = await bcrypt.hash(demoPassword, 12); const ids: Record<string,string> = {};
   for (const a of agencies) {
     const agency = await prisma.agency.upsert({ where: { slug: a.slug }, update: {}, create: { ...a, phone: "+20 100 000 0000", address: `${a.city}, Egypt`, licenseNumber: `LIC-${a.slug.toUpperCase().replace(/-/g, "").slice(0,6)}`, approvedAt: a.status === "APPROVED" ? new Date() : null } });
     ids[a.slug]=agency.id;
