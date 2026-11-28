@@ -15,10 +15,10 @@ export function AuthForm({ mode, locale = "en" }: { mode: "login" | "register"; 
     try {
       const response = await fetch(`/api/auth/${mode}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(form)) });
       const result = await response.json();
-      if (!response.ok) { setError(result.error || t(locale, "auth.wait")); return; }
+      if (!response.ok) { setError(result.error || t(locale, "booking.requestError")); return; }
       router.push("/dashboard"); router.refresh();
     } catch {
-      setError("{t(locale, "booking.serverError")}");
+      setError(t(locale, "booking.serverError"));
     } finally {
       setBusy(false);
     }
