@@ -2,7 +2,7 @@ name: Egypt Tour CI
 
 on:
   pull_request:
-    paths: &quality_paths
+    paths:
       - ".github/workflows/ci.yml"
       - "egypt-tour/package.json"
       - "egypt-tour/package-lock.json"
@@ -19,7 +19,19 @@ on:
     branches:
       - main
       - "phase-1/**"
-    paths: *quality_paths
+    paths:
+      - ".github/workflows/ci.yml"
+      - "egypt-tour/package.json"
+      - "egypt-tour/package-lock.json"
+      - "egypt-tour/next.config.ts"
+      - "egypt-tour/prisma/**"
+      - "egypt-tour/src/**"
+      - "egypt-tour/tests/**"
+      - "egypt-tour/scripts/**"
+      - "egypt-tour/public/**"
+      - "egypt-tour/tsconfig.json"
+      - "egypt-tour/vitest.config.ts"
+      - "egypt-tour/playwright.config.ts"
 
 permissions:
   contents: read
