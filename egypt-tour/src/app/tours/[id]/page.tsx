@@ -26,7 +26,7 @@ export default async function TourPage({ params }: { params: Promise<{ id: strin
     <main className="tour-detail-page">
       <div className="breadcrumbs page-shell--wide"><Link href="/">{t(locale, "details.home")}</Link><span aria-hidden="true">/</span><Link href="/tours">{t(locale, "details.journeys")}</Link><span aria-hidden="true">/</span><span>{tour.name}</span></div>
       <section className="tour-detail-hero">
-        <PlacePhoto place={{ city: tour.city, name: tour.name }} className="tour-detail-hero__photo" priority sizes="100vw" />
+        <PlacePhoto place={{ city: tour.city, name: tour.name }} imageKind="tour" className="tour-detail-hero__photo" priority sizes="100vw" />
         <div className="tour-detail-hero__shade" />
         <div className="tour-detail-hero__copy"><p className="eyebrow">{displayCity(locale, tour.city)} · {tour.kind === "CRUISE" ? t(locale, "common.nileCruise") : t(locale, "common.localExperience")}</p><h1>{tour.name}</h1><p>{tour.description}</p><span className="tour-agency">{locale === "ar" ? "مقدمة من" : "Offered by"} {tour.agency.name}</span></div>
       </section>
