@@ -13,6 +13,7 @@ The supplied ZIP extracts into the `egypt-tour/` project directory. Run all comm
 - [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
 - [Project baseline audit](docs/PROJECT_BASELINE.md)
 - [Phase 3 preview readiness](docs/PHASE_3_PREVIEW_READINESS.md)
+- [Team preview walkthrough](docs/TEAM_PREVIEW_WALKTHROUGH.md)
 
 ## Requirements
 
@@ -58,7 +59,7 @@ If you need to recreate an initial migration from a fresh schema, use `npx prism
 
 ## Seed accounts
 
-The seed preserves user, agency, guide, tour and booking records. It upserts public destinations and demo records; as a one-time catalogue cleanup it removes only the retired combined `dendera-abydos` destination so the new separate Dendera and Abydos records can replace it. Set `SEED_DEMO=false` to omit demo accounts and businesses. Demo data is always skipped when `NODE_ENV=production`.
+The seed preserves user, agency, guide, tour and booking records. It upserts public destinations and demo records; as a one-time catalogue cleanup it removes only the retired combined `dendera-abydos` destination so the new separate Dendera and Abydos records can replace it. Set `SEED_DEMO=false` to omit demo accounts and businesses. Production skips demo accounts by default. A protected Vercel Preview can opt in only when `VERCEL_ENV=preview`, `ALLOW_PREVIEW_DEMO_SEED=true` and `SEED_DEMO=true`; it must use a separate `SEED_DEMO_PASSWORD` secret (16+ characters) that differs from the Super Admin password.
 
 With the example `.env` and `SEED_DEMO=true`, local demo logins share this development-only password: `Demo-12345!`.
 
@@ -76,7 +77,7 @@ The seed refuses to promote an existing ordinary user to Super Admin. Choose an 
 
 ## Language behavior
 
-English is the default language. Visitors can switch to Arabic from the persistent language selector in the desktop header or mobile menu. The selection is stored in the `egypt-tour-locale` cookie; Arabic sets the document direction to RTL. The current bilingual release localizes the public navigation, discovery pages, key detail labels, booking request form and account entry forms. Supplier-authored names, bios and catalogue descriptions remain in the language supplied by the agency until translated content is provided.
+English is the default language. Visitors can switch to Arabic from the persistent language selector in the desktop header or mobile menu. The selection is stored in the `egypt-tour-locale` cookie; Arabic sets the document direction to RTL. The current bilingual release localizes the public navigation, discovery pages, key detail labels, booking request form, account entry forms and core tourist/agency dashboard navigation and status labels. English is the default; the Arabic selector persists the preference and applies document-level RTL. Supplier-authored names, bios and catalogue descriptions remain in the language supplied by the agency until translated content is provided.
 
 ## Features in this prototype
 
@@ -86,7 +87,7 @@ English is the default language. Visitors can switch to Arabic from the persiste
 - Super Admin agency/guide approval, user suspension, booking intervention, platform overview and append-only application audit events.
 - Guide suggestions matched deterministically by approved status, agency, city, language, every requested working day, blocked dates and confirmed booking conflicts.
 - Inclusive multi-day booking dates, USD-only decimal price snapshots, optional fixed-price tours, final agency pricing and cancellation/status rules.
-- Local private document storage outside `public/`, validated as PDF/JPG/PNG up to 5 MB. Download routes require an agency member or Super Admin session.
+- Local private document storage outside `public/`, validated as PDF/JPG/PNG up to 5 MB. Download routes require an agency member or Super Admin session. Private document uploads/downloads are disabled on Vercel until persistent private object storage is configured.
 - PostgreSQL exclusion constraint that rejects overlapping confirmed bookings even during concurrent requests.
 
 ## Tests and production build
@@ -97,6 +98,8 @@ npm run lint
 npm run typecheck
 npm run build
 ```
+
+For the protected Vercel Preview/Production build pipeline, the project uses `npm run build:vercel`. It applies checked-in Prisma migrations and runs the guarded seed before the Next.js production build. Do not run it against a database you do not intend to migrate.
 
 ### PostgreSQL integration tests
 
