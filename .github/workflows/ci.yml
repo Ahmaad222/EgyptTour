@@ -43,7 +43,7 @@ jobs:
   quality:
     name: Lint, typecheck, tests and production build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     services:
       postgres:
         image: postgres:16
@@ -112,3 +112,21 @@ jobs:
 
       - name: Build production application
         run: npm run build
+
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Run end-to-end browser tests
+        run: npm run test:e2e
+
+      - name: Upload browser test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: egypt-tour-browser-test-evidence
+          path: |
+            egypt-tour/playwright-report/
+            egypt-tour/test-results/
+            egypt-tour/docs/phase-1-screenshots/
+          if-no-files-found: ignore
+          retention-days: 7
