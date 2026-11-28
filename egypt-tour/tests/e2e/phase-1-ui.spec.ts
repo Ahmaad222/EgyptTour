@@ -74,3 +74,26 @@ test("mobile navigation and live guide search submit to the supported route", as
     await expect(page.locator(".results-bar")).toBeVisible();
   }
 });
+
+
+test("English is the default and Arabic selection persists with a true RTL document", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page.getByRole("heading", { name: "Discover Egypt. Make it yours." })).toBeVisible();
+
+  await page.getByRole("button", { name: "العربية" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("heading", { name: "اكتشف مصر. عِشها بطريقتك." })).toBeVisible();
+
+  await page.goto("/tours");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect(page.getByRole("heading", { name: "رحلات تحمل روح المكان." })).toBeVisible();
+
+  await page.getByRole("button", { name: "EN", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page.getByRole("heading", { name: "Journeys with a sense of place." })).toBeVisible();
+});
