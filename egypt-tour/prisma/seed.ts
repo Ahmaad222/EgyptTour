@@ -36,7 +36,7 @@ async function main() {
     await prisma.destination.upsert({ where: { slug }, update: { city: d.city, name: d.name, description: d.description }, create: { slug, ...d } });
   }
   if (!shouldSeedDemo) return;
-  const demoPassword = isProd ? process.env.SEED_DEMO_PASSWORD : LOCAL_DEMO_PASSWORD;
+  const demoPassword = process.env.SEED_DEMO_PASSWORD ?? LOCAL_DEMO_PASSWORD;
   if (!demoPassword || (isProd && demoPassword.length < 16)) throw new Error("Preview demo password must be set and contain at least 16 characters.");
   if (demoPassword === password) throw new Error("Preview demo password must differ from the Super Admin password.");
   const demoHash = await bcrypt.hash(demoPassword, 12); const ids: Record<string,string> = {};
