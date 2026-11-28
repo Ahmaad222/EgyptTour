@@ -254,7 +254,16 @@ export const messages = {
     "dashboard.auditLog": "Audit log",
     "dashboard.when": "When",
     "dashboard.recordType": "Record",
-    "dashboard.reason": "Reason"
+    "dashboard.reason": "Reason",
+    "dashboard.approved": "APPROVED",
+    "dashboard.pending": "PENDING",
+    "dashboard.suspended": "SUSPENDED",
+    "dashboard.final": "final",
+    "dashboard.guideOnly": "Guide only",
+    "dashboard.travellerFallback": "Traveller",
+    "dashboard.agencyDetailsUnavailable": "Agency details are not available.",
+    "dashboard.selectAgencyPrompt": "Select an agency workspace to continue.",
+    "dashboard.agencyWorkspaceHeading": "AGENCY WORKSPACE"
 
   },
   ar: {
@@ -510,7 +519,16 @@ export const messages = {
     "dashboard.auditLog": "سجل التدقيق",
     "dashboard.when": "التاريخ",
     "dashboard.recordType": "السجل",
-    "dashboard.reason": "السبب"
+    "dashboard.reason": "السبب",
+    "dashboard.approved": "معتمد",
+    "dashboard.pending": "قيد المراجعة",
+    "dashboard.suspended": "موقوف",
+    "dashboard.final": "نهائي",
+    "dashboard.guideOnly": "مرشد فقط",
+    "dashboard.travellerFallback": "مسافر",
+    "dashboard.agencyDetailsUnavailable": "بيانات الوكالة غير متاحة.",
+    "dashboard.selectAgencyPrompt": "اختر مساحة عمل للوكالة للمتابعة.",
+    "dashboard.agencyWorkspaceHeading": "مساحة عمل الوكالة"
 
   }
 } as const;
