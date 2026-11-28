@@ -1,4 +1,10 @@
 import Link from "next/link";
 import { Header } from "@/components/header";
 import { AuthForm } from "@/components/auth-form";
-export default function LoginPage() { return <><Header/><main className="auth-wrap"><div className="auth-art"><h2>Find your way<br/>to wonder.</h2></div><section className="auth-content"><p className="eyebrow">WELCOME BACK</p><h1>Log in</h1><p className="page-intro">Your next story is waiting.</p><AuthForm mode="login"/><p className="auth-foot">New to Egypt Tour? <Link href="/register">Create an account</Link></p><p className="auth-foot"><Link href="/forgot-password">Forgot your password?</Link></p></section></main></>; }
+import { getLocale } from "@/lib/locale";
+import { t } from "@/lib/i18n";
+
+export default async function LoginPage() {
+  const locale = await getLocale();
+  return <><Header/><main className="auth-wrap"><div className="auth-art"><h2>{locale === "ar" ? <>طريقك إلى<br/>اكتشاف جديد.</> : <>Find your way<br/>to wonder.</>}</h2></div><section className="auth-content"><p className="eyebrow">{t(locale, "auth.welcome")}</p><h1>{t(locale, "auth.login")}</h1><p className="page-intro">{t(locale, "auth.nextStory")}</p><AuthForm mode="login" locale={locale}/><p className="auth-foot">{t(locale, "auth.newHere")} <Link href="/register">{t(locale, "auth.createAccount")}</Link></p><p className="auth-foot"><Link href="/forgot-password">{t(locale, "auth.forgot")}</Link></p></section></main></>;
+}
