@@ -97,3 +97,40 @@ test("English is the default and Arabic selection persists with a true RTL docum
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(page.getByRole("heading", { name: "Journeys with a sense of place." })).toBeVisible();
 });
+
+
+test("tourist and agency dashboards use real navigation labels in English and Arabic", async ({ browser, page }) => {
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await page.goto("/login");
+  await page.getByLabel("Email address").fill("emma@tourist.local");
+  await page.getByLabel("Password", { exact: true }).fill("Demo-12345!");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page).toHaveURL(/\\/dashboard$/);
+  await expect(page.getByRole("link", { name: "Explore destinations" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Explore journeys" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Find guides" })).toBeVisible();
+  await expect(page.getByText("$3", { exact: true })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "العربية" }).click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("heading", { name: "ملفك الشخصي" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "حجوزاتك" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "استكشف الوجهات" })).toBeVisible();
+
+  const agencyPage = await browser.newPage();
+  await agencyPage.setViewportSize({ width: 1440, height: 940 });
+  await agencyPage.goto("/login");
+  await agencyPage.getByLabel("Email address").fill("owner@nilehorizon.local");
+  await agencyPage.getByLabel("Password", { exact: true }).fill("Demo-12345!");
+  await agencyPage.getByRole("button", { name: "Log in" }).click();
+  await expect(agencyPage).toHaveURL(/\\/dashboard$/);
+  await expect(agencyPage.getByRole("heading", { name: "Nile Horizon Tours" })).toBeVisible();
+  await expect(agencyPage.getByRole("link", { name: "Find guides" })).toBeVisible();
+  await expect(agencyPage.getByText("$3", { exact: true })).toHaveCount(0);
+  await agencyPage.getByRole("button", { name: "العربية" }).click();
+  await expect(agencyPage.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(agencyPage.getByRole("heading", { name: "إضافة مرشد" })).toBeVisible();
+  await expect(agencyPage.getByRole("heading", { name: "طلبات الحجز الواردة" })).toBeVisible();
+  await expect(agencyPage.getByText("$3", { exact: true })).toHaveCount(0);
+  await agencyPage.close();
+});
