@@ -497,9 +497,13 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await ownerPage.getByRole("button", { name: "Agency area" }).click();
     await ownerPage.getByLabel("Agency workspace").selectOption(dbAgency.id);
     await expect(ownerPage.getByRole("heading", { name: "Incoming booking requests" })).toBeVisible();
-    ownerPage.once("dialog", (dialog) => dialog.accept("275"));
-    await ownerPage.getByRole("row").filter({ hasText: tourName }).getByRole("button", { name: "Set price & confirm" }).click();
-    await expect(ownerPage.getByText("CONFIRMED")).toBeVisible();
+    const agencyBookingRow = ownerPage.getByRole("row").filter({ hasText: tourName });
+    await expect(agencyBookingRow).toBeVisible();
+    const bookingDecision = agencyBookingRow.locator("details.booking-decision");
+    await bookingDecision.locator("summary").click();
+    await bookingDecision.getByLabel("Final price (USD)").fill("275");
+    await bookingDecision.getByRole("button", { name: "Confirm booking" }).click();
+    await expect(agencyBookingRow.getByText("CONFIRMED")).toBeVisible();
     await expect.poll(async () => (await prisma.booking.findFirst({ where: { tourist: { email: touristEmail }, guideId: dbGuide.id }, orderBy: { createdAt: "desc" } }))?.status).toBe("CONFIRMED");
 
     await page.goto("/dashboard");
