@@ -1,13 +1,15 @@
 # Egypt Tour — Team Preview Walkthrough
 
 **Audience:** Product, design, operations and engineering reviewers.  
-**Purpose:** A 10–15 minute guided review of the current protected Preview build.  
+**Purpose:** A 10–15 minute guided review of the deployed protected Preview build.  
+**Preview URL:** https://egypt-tour-stakeholder-preview-2026.vercel.app  
+**Source:** `phase-3/preview-deployment` at `2c37782d8cf4b247e296f81cba995b31cf38ef97`.  
 **Default locale:** English. Switch to Arabic at any point to review the RTL experience.
 
 ## Before the session
 
-- Use the protected Vercel Preview URL shared by the project owner.
-- Confirm `/api/health` returns HTTP 200.
+- Open [the protected Vercel Preview](https://egypt-tour-stakeholder-preview-2026.vercel.app) while signed into the Vercel team. Vercel Authentication is enabled for Preview deployments.
+- Confirm `/api/health` returns HTTP 200 with `database: ok`.
 - Use only the fictional Preview demo accounts below; do not enter real traveller, agency or payment data.
 - The Preview demo password is the value of `SEED_DEMO_PASSWORD`. The project owner should share it with the team through a private channel. It is intentionally not committed to this repository.
 - Do not use or share the Super Admin account during a stakeholder demo.
