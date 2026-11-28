@@ -511,7 +511,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await expect(refreshedTouristBookingRow.getByText("CONFIRMED")).toBeVisible();
     await page.reload(); await expect(refreshedTouristBookingRow.getByText("CONFIRMED")).toBeVisible();
     await expect(refreshedTouristBookingRow).toContainText("$275.00 USD");
-    await expect.poll(async () => Number((await prisma.booking.findUniqueOrThrow({ where: { id: selectedBooking.id }, select: { finalPrice: true } })).finalPrice)).toBe(275);
+    await expect.poll(async () => Number((await prisma.booking.findUniqueOrThrow({ where: { id: directTourBooking.id }, select: { finalPrice: true } })).finalPrice)).toBe(275);
 
     const supervisedBooking = await prisma.booking.findFirstOrThrow({ where: { touristId, guideId: dbGuide.id, status: "CONFIRMED" }, select: { id: true } });
     const finalAdminOverview = await adminPage.request.get("/api/admin");
