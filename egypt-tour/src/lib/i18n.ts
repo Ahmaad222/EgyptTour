@@ -184,3 +184,21 @@ const arabicCityNames: Record<string, string> = {
 export function displayCity(locale: Locale, city: string): string {
   return locale === "ar" ? arabicCityNames[city] ?? city : city;
 }
+
+
+const arabicLanguageNames: Record<string, string> = {
+  English: "الإنجليزية",
+  Arabic: "العربية",
+  French: "الفرنسية",
+  German: "الألمانية",
+  Spanish: "الإسبانية",
+  Italian: "الإيطالية",
+  Russian: "الروسية",
+  Chinese: "الصينية",
+  Japanese: "اليابانية",
+  Portuguese: "البرتغالية"
+};
+
+export function displayLanguage(locale: Locale, language: string): string {
+  return locale === "ar" ? arabicLanguageNames[language] ?? language : language;
+}
