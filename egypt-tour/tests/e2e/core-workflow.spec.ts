@@ -467,7 +467,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await page.getByRole("link", { name: new RegExp(tourName) }).click();
     await expect(page.getByRole("heading", { name: tourName })).toBeVisible();
     await page.goto(`/guides/${dbGuide.id}`);
-    const bookingForm = page.getByRole("heading", { name: "Request a journey" }).locator("..").locator("form");
+    const bookingForm = page.getByRole("heading", { name: "Request a booking" }).locator("..").locator("form");
     await bookingForm.getByLabel("Start date").fill("2031-04-10");
     await bookingForm.getByLabel("End date").fill("2031-04-11");
     await bookingForm.getByLabel("Group size").fill("2");
@@ -515,7 +515,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await expect.poll(async () => (await prisma.booking.findUnique({ where: { id: supervisedBooking.id } }))?.status).toBe("CANCELLED");
 
     await page.goto(`/guides/${dbGuide.id}`);
-    const cancelForm = page.getByRole("heading", { name: "Request a journey" }).locator("..").locator("form");
+    const cancelForm = page.getByRole("heading", { name: "Request a booking" }).locator("..").locator("form");
     await cancelForm.getByLabel("Start date").fill("2031-05-10");
     await cancelForm.getByLabel("End date").fill("2031-05-11");
     await cancelForm.getByLabel("Group size").fill("1");
