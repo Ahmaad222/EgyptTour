@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const screenshotDirectory = resolve("docs/phase-1-screenshots");
+const phase3ScreenshotDirectory = resolve("docs/phase-3-screenshots");
 const viewports = [1440, 1024, 768, 390, 360];
 const publicRoutes = ["/", "/destinations", "/guides", "/tours", "/login", "/register", "/register/agency", "/forgot-password", "/reset-password", "/verify"];
 
@@ -100,6 +101,7 @@ test("English is the default and Arabic selection persists with a true RTL docum
 
 
 test("tourist and agency dashboards use real navigation labels in English and Arabic", async ({ browser, page }) => {
+  await mkdir(phase3ScreenshotDirectory, { recursive: true });
   await page.setViewportSize({ width: 1440, height: 940 });
   await page.goto("/login");
   await page.getByLabel("Email address").fill("emma@tourist.local");
@@ -110,12 +112,14 @@ test("tourist and agency dashboards use real navigation labels in English and Ar
   await expect(page.getByRole("link", { name: "Explore journeys" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Find guides" })).toBeVisible();
   await expect(page.getByText("$3", { exact: true })).toHaveCount(0);
+  await page.screenshot({ path: resolve(phase3ScreenshotDirectory, "tourist-dashboard-en.png"), fullPage: true, animations: "disabled" });
 
   await page.getByRole("button", { name: "العربية" }).click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("heading", { name: "ملفك الشخصي" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "حجوزاتك" })).toBeVisible();
   await expect(page.getByRole("link", { name: "استكشف الوجهات" })).toBeVisible();
+  await page.screenshot({ path: resolve(phase3ScreenshotDirectory, "tourist-dashboard-ar.png"), fullPage: true, animations: "disabled" });
 
   const agencyPage = await browser.newPage();
   await agencyPage.setViewportSize({ width: 1440, height: 940 });
@@ -127,10 +131,12 @@ test("tourist and agency dashboards use real navigation labels in English and Ar
   await expect(agencyPage.getByRole("heading", { name: "Nile Horizon Tours" })).toBeVisible();
   await expect(agencyPage.getByRole("link", { name: "Find guides" })).toBeVisible();
   await expect(agencyPage.getByText("$3", { exact: true })).toHaveCount(0);
+  await agencyPage.screenshot({ path: resolve(phase3ScreenshotDirectory, "agency-dashboard-en.png"), fullPage: true, animations: "disabled" });
   await agencyPage.getByRole("button", { name: "العربية" }).click();
   await expect(agencyPage.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(agencyPage.getByRole("heading", { name: "إضافة مرشد" })).toBeVisible();
   await expect(agencyPage.getByRole("heading", { name: "طلبات الحجز الواردة" })).toBeVisible();
   await expect(agencyPage.getByText("$3", { exact: true })).toHaveCount(0);
+  await agencyPage.screenshot({ path: resolve(phase3ScreenshotDirectory, "agency-dashboard-ar.png"), fullPage: true, animations: "disabled" });
   await agencyPage.close();
 });
