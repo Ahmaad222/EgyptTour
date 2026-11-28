@@ -68,6 +68,7 @@ jobs:
       PRIVATE_UPLOAD_DIR: /tmp/egypt-tour-private-uploads
       SEED_ADMIN_EMAIL: admin@ci.local
       SEED_ADMIN_PASSWORD: ci-only-not-used-2026
+      SEED_DEMO_PASSWORD: ci-preview-demo-password-2026
       SEED_DEMO: "false"
       RUN_PG_INTEGRATION: "true"
 
