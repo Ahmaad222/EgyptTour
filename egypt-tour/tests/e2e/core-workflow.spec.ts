@@ -587,9 +587,9 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await expect(verificationPage.getByText("Your email is verified.")).toBeVisible();
     await expect.poll(async () => (await prisma.user.findUnique({ where: { email: uiTouristEmail }, select: { emailVerifiedAt: true } }))?.emailVerifiedAt).not.toBeNull();
     await verificationPage.reload();
-    await expect(verificationPage.getByText(/expired or already used/i)).toBeVisible();
+    await expect(verificationPage.getByText("Verification could not be completed. Request a fresh link and try again.")).toBeVisible();
     await verificationPage.goto("/verify?token=invalid-verification-token-for-e2e");
-    await expect(verificationPage.getByText(/expired or already used/i)).toBeVisible();
+    await expect(verificationPage.getByText("Verification could not be completed. Request a fresh link and try again.")).toBeVisible();
 
     const uiApiSessionPage = await browser.newPage();
     const uiApiLogin = await uiApiSessionPage.request.post("/api/auth/login", { headers: { origin: "http://localhost:3100" }, data: { email: uiTouristEmail, password: uiTouristPassword } });
