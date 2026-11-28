@@ -36,7 +36,7 @@ Use separate database credentials and data for Preview and Production environmen
 
 ## 3. Important production limitation: private documents
 
-The current private document adapter writes to the server filesystem outside `public/`. Vercel serverless filesystems are not a persistent shared file store. Do not enable production agency/guide document uploads on Vercel until the adapter is moved to a private object-storage provider and its authorization/download behavior is verified.
+The current private document adapter writes to the server filesystem outside `public/`. Vercel serverless filesystems are not a persistent shared file store. The API now returns HTTP 503 for private document uploads/downloads on Vercel, preventing files from appearing to upload successfully and then disappearing. Re-enable those endpoints only after the adapter is moved to private object storage and its authorization/download behavior is verified.
 
 The public discovery pages and booking request flow can be previewed with a correctly provisioned PostgreSQL database. Payment collection, commission ledger, independent guide accounts and a full notification centre are not part of this release.
 
@@ -45,7 +45,7 @@ The public discovery pages and booking request flow can be previewed with a corr
 1. Provision a dedicated preview PostgreSQL database.
 2. Set `DATABASE_URL` in the Vercel Preview environment.
 3. Apply checked-in migrations with `npx prisma migrate deploy` from the `egypt-tour/` project directory.
-4. The Vercel build command runs `prisma migrate deploy` and the safe seed command. In Preview only, set both `SEED_DEMO=true` and `ALLOW_PREVIEW_DEMO_SEED=true` to create fictional agency, guide, tour and tourist fixtures.
+4. The configured Vercel build command (`npm run build:vercel`) runs `prisma migrate deploy` and the safe seed command. In Preview only, set both `SEED_DEMO=true` and `ALLOW_PREVIEW_DEMO_SEED=true` to create fictional agency, guide, tour and tourist fixtures.
 5. Set `SEED_DEMO_PASSWORD` to a strong secret different from the Super Admin password. The demo accounts use this secret; do not publish it in the website or repository.
 6. Enable Vercel Deployment Protection or otherwise restrict the preview URL to the project team before sharing demo sign-in details.
 7. Verify the seeded listings show only the fictional approved demo agencies, approved guides and active journeys.
