@@ -26,7 +26,10 @@ This application is not a static website. It uses server-side Next.js routes, Pr
 | `DATABASE_URL` | Connection string for the preview database |
 | `APP_ORIGIN` | Exact HTTPS preview/custom domain used by the app |
 | `SEED_ADMIN_EMAIL` | Unique owner-controlled admin email |
-| `SEED_ADMIN_PASSWORD` | Long random password, stored only as a hosting secret |\n| `SEED_DEMO` | Set to `true` only in the protected Preview environment when team demo fixtures are wanted |\n| `ALLOW_PREVIEW_DEMO_SEED` | Set to `true` only in Vercel Preview; the seed script refuses demo data in Production |\n| `SEED_DEMO_PASSWORD` | A separate random password of at least 16 characters for fictional preview-only demo accounts |
+| `SEED_ADMIN_PASSWORD` | Long random password, stored only as a hosting secret |
+| `SEED_DEMO` | Set to `true` only in the protected Preview environment when team demo fixtures are wanted |
+| `ALLOW_PREVIEW_DEMO_SEED` | Set to `true` only in Vercel Preview; the seed script refuses demo data in Production |
+| `SEED_DEMO_PASSWORD` | A separate random password of at least 16 characters for fictional preview-only demo accounts |
 | `PRIVATE_UPLOAD_DIR` | Local path is suitable for local development only; production private uploads need persistent object storage |
 
 Use separate database credentials and data for Preview and Production environments. Never commit credentials or paste them into source files.
@@ -42,7 +45,10 @@ The public discovery pages and booking request flow can be previewed with a corr
 1. Provision a dedicated preview PostgreSQL database.
 2. Set `DATABASE_URL` in the Vercel Preview environment.
 3. Apply checked-in migrations with `npx prisma migrate deploy` from the `egypt-tour/` project directory.
-4. The Vercel build command runs `prisma migrate deploy` and the safe seed command. In Preview only, set both `SEED_DEMO=true` and `ALLOW_PREVIEW_DEMO_SEED=true` to create fictional agency, guide, tour and tourist fixtures.\n5. Set `SEED_DEMO_PASSWORD` to a strong secret different from the Super Admin password. The demo accounts use this secret; do not publish it in the website or repository.\n6. Enable Vercel Deployment Protection or otherwise restrict the preview URL to the project team before sharing demo sign-in details.\n7. Verify the seeded listings show only the fictional approved demo agencies, approved guides and active journeys.
+4. The Vercel build command runs `prisma migrate deploy` and the safe seed command. In Preview only, set both `SEED_DEMO=true` and `ALLOW_PREVIEW_DEMO_SEED=true` to create fictional agency, guide, tour and tourist fixtures.
+5. Set `SEED_DEMO_PASSWORD` to a strong secret different from the Super Admin password. The demo accounts use this secret; do not publish it in the website or repository.
+6. Enable Vercel Deployment Protection or otherwise restrict the preview URL to the project team before sharing demo sign-in details.
+7. Verify the seeded listings show only the fictional approved demo agencies, approved guides and active journeys.
 5. Verify `/api/health` returns HTTP 200 and the database check is `ok`.
 6. Verify public listings show only approved agencies, approved guides and active journeys.
 
@@ -51,7 +57,10 @@ The production seed intentionally skips demo accounts/data. The only exception i
 ## 5. Release checks
 
 - [ ] Vercel project is connected and a Preview deployment URL is returned.
-- [ ] Preview database is isolated from production and CI.\n- [ ] Vercel Root Directory is `egypt-tour` and the deployment uses `npm run build:vercel`.\n- [ ] Preview-only demo seeding is explicitly enabled with a separate random password.\n- [ ] Vercel Deployment Protection is enabled before sharing demo access.
+- [ ] Preview database is isolated from production and CI.
+- [ ] Vercel Root Directory is `egypt-tour` and the deployment uses `npm run build:vercel`.
+- [ ] Preview-only demo seeding is explicitly enabled with a separate random password.
+- [ ] Vercel Deployment Protection is enabled before sharing demo access.
 - [ ] Required environment variables are configured as secrets.
 - [ ] Migrations complete successfully.
 - [ ] Approved sample catalogue content is loaded.
