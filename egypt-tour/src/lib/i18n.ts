@@ -88,8 +88,7 @@ export const messages = {
     "auth.verifying": "Verifying your link…", "auth.noToken": "No verification token was provided.",
     "auth.emailVerified": "Your email is verified.",
     "auth.verifyFailed": "Verification could not be completed. Request a fresh link and try again.",
-    "auth.sendNewVerification": "Send a new verification link"
-
+    "auth.sendNewVerification": "Send a new verification link",
     "auth.fullName": "Full name", "auth.email": "Email address", "auth.password": "Password",
     "auth.show": "Show", "auth.hide": "Hide", "auth.wait": "Please wait…",
     "auth.verifyHint": "An email verification link will be printed in the local server console.",
@@ -102,8 +101,7 @@ export const messages = {
     "agency.ownerName": "Your name", "agency.workEmail": "Work email", "agency.password": "Password (10+ characters)",
     "agency.name": "Agency name", "agency.phone": "Phone", "agency.city": "City", "agency.address": "Address",
     "agency.license": "License number", "agency.about": "About the agency", "agency.submit": "Register agency",
-    "agency.creating": "Creating…"
-
+    "agency.creating": "Creating…",
     "destination.storyEyebrow": "The story of this place",
     "destination.storyTitle": "Experience this place beyond the postcard.",
     "destination.planningDisclaimer": "This brochure is a planning guide. Opening arrangements, ticket rules and transport schedules can change; confirm them with the official site or your local operator before travelling.",
@@ -220,8 +218,7 @@ export const messages = {
     "auth.verifying": "جارٍ التحقق من الرابط…", "auth.noToken": "لم يتم تقديم رمز التحقق.",
     "auth.emailVerified": "تم تأكيد بريدك الإلكتروني.",
     "auth.verifyFailed": "تعذّر إكمال التحقق. اطلب رابطاً جديداً وحاول مرة أخرى.",
-    "auth.sendNewVerification": "إرسال رابط تحقق جديد"
-
+    "auth.sendNewVerification": "إرسال رابط تحقق جديد",
     "auth.fullName": "الاسم بالكامل", "auth.email": "البريد الإلكتروني", "auth.password": "كلمة المرور",
     "auth.show": "إظهار", "auth.hide": "إخفاء", "auth.wait": "يرجى الانتظار…",
     "auth.verifyHint": "سيظهر رابط تأكيد البريد الإلكتروني في سجل تشغيل الخادم المحلي.",
@@ -234,8 +231,7 @@ export const messages = {
     "agency.ownerName": "اسم المسؤول", "agency.workEmail": "البريد الإلكتروني للعمل", "agency.password": "كلمة المرور (10 أحرف على الأقل)",
     "agency.name": "اسم الوكالة", "agency.phone": "رقم الهاتف", "agency.city": "المدينة", "agency.address": "العنوان",
     "agency.license": "رقم الترخيص", "agency.about": "نبذة عن الوكالة", "agency.submit": "تسجيل الوكالة",
-    "agency.creating": "جارٍ التسجيل…"
-
+    "agency.creating": "جارٍ التسجيل…",
     "destination.storyEyebrow": "حكاية هذا المكان",
     "destination.storyTitle": "اكتشف المكان بعيداً عن الصور المعتادة.",
     "destination.planningDisclaimer": "هذا الدليل مخصص للتخطيط. قد تتغير مواعيد الزيارة وقواعد التذاكر وجداول النقل؛ تأكد من التفاصيل عبر الموقع الرسمي أو منظم الرحلة المحلي قبل السفر.",
