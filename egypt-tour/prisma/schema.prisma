@@ -1,0 +1,373 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PlatformRole {
+  SUPER_ADMIN
+  USER
+}
+
+enum AgencyMemberRole {
+  OWNER
+  STAFF
+}
+
+enum AgencyStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum GuideStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum BookingStatus {
+  PENDING_AGENCY
+  CONFIRMED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum RequestStatus {
+  OPEN
+  SUGGESTED
+  CHOSEN
+  CLOSED
+}
+
+enum DocumentType {
+  CV
+  LICENSE
+  CERTIFICATE
+  PHOTO
+}
+
+enum AgencyDocumentType {
+  LICENSE
+  COMMERCIAL_REGISTER
+  TAX_CARD
+  OTHER
+}
+
+enum TourKind {
+  TOUR
+  CRUISE
+}
+
+enum AuthTokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+}
+
+model User {
+  id                String         @id @default(cuid())
+  email             String         @unique
+  passwordHash      String
+  name              String
+  phone             String?
+  nationality       String?
+  platformRole      PlatformRole   @default(USER)
+  emailVerifiedAt   DateTime?
+  isActive          Boolean        @default(true)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  memberships       AgencyMember[]
+  bookings          Booking[]      @relation("TouristBookings")
+  guideRequests     GuideRequest[]
+  favorites         Favorite[]
+  notifications     Notification[]
+  authTokens        AuthToken[]
+  sessions          Session[]
+  auditLogs         AuditLog[]     @relation("AuditActor")
+  bookingsResponded Booking[]      @relation("BookingResponder")
+  bookingsCancelled Booking[]      @relation("BookingCanceller")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model AuthToken {
+  id        String        @id @default(cuid())
+  userId    String
+  type      AuthTokenType
+  tokenHash String        @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+}
+
+model Agency {
+  id            String           @id @default(cuid())
+  name          String
+  slug          String           @unique
+  description   String?
+  email         String
+  phone         String
+  address       String
+  city          String
+  licenseNumber String
+  logoKey       String?
+  status        AgencyStatus     @default(PENDING)
+  approvedAt    DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  members       AgencyMember[]
+  guides        GuideProfile[]
+  tours         Tour[]
+  bookings      Booking[]
+  documents     AgencyDocument[]
+  auditLogs     AuditLog[]
+
+  @@index([status, city])
+}
+
+model AgencyMember {
+  id        String           @id @default(cuid())
+  userId    String
+  agencyId  String
+  role      AgencyMemberRole @default(STAFF)
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agency    Agency           @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, agencyId])
+  @@index([agencyId, role])
+}
+
+model GuideProfile {
+  id              String             @id @default(cuid())
+  agencyId        String
+  name            String
+  bio             String
+  yearsExperience Int
+  languages       String[]
+  cities          String[]
+  pricePerDay     Decimal            @db.Decimal(10, 2)
+  currency        String             @default("USD")
+  photoKey        String?
+  status          GuideStatus        @default(PENDING)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  agency          Agency             @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  documents       Document[]
+  workingDays     GuideWorkingDay[]
+  blockedDates    GuideBlockedDate[]
+  bookings        Booking[]
+  suggestions     GuideSuggestion[]
+  favorites       Favorite[]
+
+  @@unique([id, agencyId])
+  @@index([agencyId, status])
+  @@index([status])
+}
+
+model GuideWorkingDay {
+  id      String       @id @default(cuid())
+  guideId String
+  weekday Int
+  guide   GuideProfile @relation(fields: [guideId], references: [id], onDelete: Cascade)
+
+  @@unique([guideId, weekday])
+}
+
+model GuideBlockedDate {
+  id      String       @id @default(cuid())
+  guideId String
+  date    DateTime     @db.Date
+  reason  String?
+  guide   GuideProfile @relation(fields: [guideId], references: [id], onDelete: Cascade)
+
+  @@unique([guideId, date])
+}
+
+model Document {
+  id         String       @id @default(cuid())
+  guideId    String
+  type       DocumentType
+  storageKey String
+  fileName   String
+  mimeType   String
+  sizeBytes  Int
+  createdAt  DateTime     @default(now())
+  guide      GuideProfile @relation(fields: [guideId], references: [id], onDelete: Cascade)
+
+  @@index([guideId])
+}
+
+model AgencyDocument {
+  id         String             @id @default(cuid())
+  agencyId   String
+  type       AgencyDocumentType
+  storageKey String
+  fileName   String
+  mimeType   String
+  sizeBytes  Int
+  createdAt  DateTime           @default(now())
+  agency     Agency             @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId])
+}
+
+model Destination {
+  id          String @id @default(cuid())
+  slug        String @unique
+  city        String
+  name        String
+  description String
+
+  @@index([city])
+}
+
+model Tour {
+  id           String    @id @default(cuid())
+  agencyId     String
+  slug         String
+  city         String
+  kind         TourKind
+  name         String
+  description  String
+  price        Decimal   @db.Decimal(10, 2)
+  currency     String    @default("USD")
+  duration     String
+  durationDays Int       @default(1)
+  isActive     Boolean   @default(true)
+  agency       Agency    @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  bookings     Booking[]
+
+  @@unique([agencyId, slug])
+  @@unique([id, agencyId])
+  @@index([city, isActive])
+}
+
+model Booking {
+  id                 String           @id @default(cuid())
+  touristId          String
+  guideId            String
+  agencyId           String
+  tourId             String?
+  guideSuggestionId  String?          @unique
+  tourLabel          String
+  startDate          DateTime         @db.Date
+  endDate            DateTime         @db.Date
+  groupSize          Int              @default(1)
+  note               String?
+  currency           String           @default("USD")
+  tourPrice          Decimal          @default(0) @db.Decimal(10, 2)
+  guidePrice         Decimal          @db.Decimal(10, 2)
+  estimatedPrice     Decimal          @db.Decimal(10, 2)
+  finalPrice         Decimal?         @db.Decimal(10, 2)
+  status             BookingStatus    @default(PENDING_AGENCY)
+  respondedAt        DateTime?
+  respondedByUserId  String?
+  rejectionReason    String?
+  cancelledAt        DateTime?
+  cancelledByUserId  String?
+  cancellationReason String?
+  completedAt        DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  tourist            User             @relation("TouristBookings", fields: [touristId], references: [id])
+  agency             Agency           @relation(fields: [agencyId], references: [id])
+  guide              GuideProfile     @relation(fields: [guideId, agencyId], references: [id, agencyId])
+  tour               Tour?            @relation(fields: [tourId, agencyId], references: [id, agencyId], onDelete: Restrict, onUpdate: Cascade)
+  suggestion         GuideSuggestion? @relation(fields: [guideSuggestionId], references: [id], onDelete: SetNull)
+  respondedBy        User?            @relation("BookingResponder", fields: [respondedByUserId], references: [id], onDelete: SetNull)
+  cancelledBy        User?            @relation("BookingCanceller", fields: [cancelledByUserId], references: [id], onDelete: SetNull)
+
+  @@index([touristId, createdAt])
+  @@index([agencyId, status])
+  @@index([guideId, startDate, endDate])
+  @@index([tourId])
+}
+
+model GuideRequest {
+  id          String            @id @default(cuid())
+  touristId   String
+  city        String
+  language    String
+  startDate   DateTime          @db.Date
+  endDate     DateTime          @db.Date
+  groupSize   Int               @default(1)
+  interests   String
+  status      RequestStatus     @default(OPEN)
+  createdAt   DateTime          @default(now())
+  tourist     User              @relation(fields: [touristId], references: [id])
+  suggestions GuideSuggestion[]
+
+  @@index([status, city, startDate])
+}
+
+model GuideSuggestion {
+  id        String       @id @default(cuid())
+  requestId String
+  guideId   String
+  chosen    Boolean      @default(false)
+  request   GuideRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  guide     GuideProfile @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  booking   Booking?
+
+  @@unique([requestId, guideId])
+}
+
+model Favorite {
+  id        String       @id @default(cuid())
+  touristId String
+  guideId   String
+  createdAt DateTime     @default(now())
+  tourist   User         @relation(fields: [touristId], references: [id], onDelete: Cascade)
+  guide     GuideProfile @relation(fields: [guideId], references: [id], onDelete: Cascade)
+
+  @@unique([touristId, guideId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String
+  action      String
+  entityType  String
+  entityId    String
+  agencyId    String?
+  reason      String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  actor       User     @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+  agency      Agency?  @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt])
+  @@index([agencyId, createdAt])
+  @@index([entityType, entityId])
+}
