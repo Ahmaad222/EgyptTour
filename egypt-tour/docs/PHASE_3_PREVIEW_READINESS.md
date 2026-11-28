@@ -1,6 +1,6 @@
 # Egypt Tour — Phase 3 Preview and Release Readiness
 
-**Status:** Application changes are prepared for a protected team Preview; Vercel project, GitHub connection and preview database still require setup.  
+**Status:** Application changes and CI are ready; a protected Vercel Preview project and dedicated Neon database are provisioned and configured. Final deployment is blocked on the Vercel GitHub App installation / repository grant.  
 **Preview source branch:** `phase-3/preview-deployment` (includes the bilingual UI and preview-safety work).  
 **Default language:** English. Arabic is selected explicitly and persisted in the `egypt-tour-locale` cookie. Arabic changes the document to RTL.
 
@@ -19,16 +19,16 @@
 
 ## 2. Hosted preview prerequisites
 
-This application is not a static website. It uses server-side Next.js routes, Prisma, PostgreSQL and authentication sessions. A dedicated Neon PostgreSQL 16 Preview project has now been provisioned in the EU Central region; its connection string is held outside the repository and must be configured as the Vercel Preview `DATABASE_URL`. A Vercel project cannot yet be linked because the connected Vercel account needs a GitHub Login Connection for `Ahmaad222/EgyptTour`. A team Preview requires:
+This application is not a static website. It uses server-side Next.js routes, Prisma, PostgreSQL and authentication sessions. A dedicated Neon PostgreSQL 16 Preview project has been provisioned in EU Central and its encrypted connection string is configured as the Vercel Preview `DATABASE_URL`. The Vercel project `egypt-tour-team-preview` is provisioned with Node.js 22, the `egypt-tour` root directory, the `npm run build:vercel` build command, Preview-only Vercel Authentication, and a verified branch-scoped domain. The project still cannot fetch the Git repository: a Vercel GitHub Login Connection is not the same as installing the Vercel GitHub App. The GitHub App installation / repository grant is still required before a Git-backed deployment can start. A team Preview requires:
 
 | Setting / service | Requirement |
 |---|---|
-| GitHub connection | **Blocking:** Add a GitHub Login Connection to the Vercel account/team and authorize `Ahmaad222/EgyptTour`; Vercel project creation currently returns a connection-required error |
-| Hosting | Vercel project connected to this repository; set the project Root Directory to `egypt-tour` |
+| GitHub connection | **Blocking:** Install the Vercel GitHub App for the account/team and grant access to `Ahmaad222/EgyptTour`. Login Connection alone does not grant Vercel's build service repository access. |
+| Hosting | **Provisioned:** Vercel project `egypt-tour-team-preview`, Root Directory `egypt-tour`, Node.js 22, build command `npm run build:vercel`, Preview-only Vercel Authentication. Git repository link awaits GitHub App installation. |
 | Runtime | Node.js 22 |
 | Database | **Provisioned:** dedicated Neon PostgreSQL 16 Preview project (`egypt-tour-preview`) in EU Central; configure its connection securely in Vercel Preview. Do not reuse production or CI databases |
 | `DATABASE_URL` | Connection string for the preview database |
-| `APP_ORIGIN` | Exact HTTPS preview/custom domain used by the app |
+| `APP_ORIGIN` | **Configured:** `https://egypt-tour-stakeholder-preview.vercel.app`, scoped to the `phase-3/preview-deployment` branch |
 | `SEED_ADMIN_EMAIL` | Unique owner-controlled admin email |
 | `SEED_ADMIN_PASSWORD` | Long random password, stored only as a hosting secret |
 | `SEED_DEMO` | Set to `true` only in the protected Preview environment when team demo fixtures are wanted |
@@ -46,8 +46,8 @@ The public discovery pages, tourist dashboard, agency workspace and request-firs
 
 ## 4. Database and content preparation
 
-1. Add/confirm the GitHub Login Connection in Vercel.
-2. Create or connect the `egypt-tour` Vercel project using repository `Ahmaad222/EgyptTour` and Root Directory `egypt-tour`. Keep the deployment protected for team review.
+1. Install the Vercel GitHub App from the Vercel import flow / GitHub App installation page and grant access to `Ahmaad222/EgyptTour`. This is separate from Vercel Login Connections.
+2. Link the already provisioned `egypt-tour-team-preview` Vercel project to repository `Ahmaad222/EgyptTour` with Root Directory `egypt-tour`. Keep Preview deployment protection enabled.
 3. Provision a dedicated preview PostgreSQL database.
 4. Set `DATABASE_URL` in the Vercel Preview environment.
 5. Set `APP_ORIGIN` to the exact HTTPS Preview origin. Set the owner-controlled Super Admin email and a unique random password as encrypted secrets.
@@ -71,14 +71,16 @@ The production seed intentionally skips demo accounts/data. The only exception i
 
 ## 5. Release checks
 
-- [ ] GitHub Login Connection is configured in Vercel (current deployment blocker).
-- [ ] Vercel project is connected and a Preview deployment URL is returned.
+- [x] Vercel account Login Connection is configured.
+- [ ] Vercel GitHub App is installed and authorized for `Ahmaad222/EgyptTour` (current deployment blocker).
+- [x] Vercel Preview project is provisioned and branch-scoped preview domain is verified.
+- [ ] Vercel project is linked to the GitHub repository and a Preview deployment URL is returned.
 - [x] Dedicated Preview database is provisioned separately from production and CI.
-- [ ] Preview database connection string is added as the Vercel Preview `DATABASE_URL` secret.
-- [ ] Vercel Root Directory is `egypt-tour` and the deployment uses `npm run build:vercel`.
+- [x] Preview database connection string is configured as the encrypted Vercel Preview `DATABASE_URL` secret.
+- [x] Vercel Root Directory is `egypt-tour` and the deployment uses `npm run build:vercel`.
 - [ ] Preview-only demo seeding is explicitly enabled with a separate random password.
 - [ ] Vercel Deployment Protection is enabled before sharing demo access.
-- [ ] Required environment variables are configured as secrets.
+- [x] Preview `APP_ORIGIN`, admin bootstrap credentials and fictional demo-seed settings are configured; passwords are encrypted Vercel secrets.
 - [ ] Migrations complete successfully.
 - [ ] Approved sample catalogue content is loaded.
 - [ ] `/api/health` is healthy.
@@ -88,7 +90,7 @@ The production seed intentionally skips demo accounts/data. The only exception i
 - [ ] Home, destinations, journeys, guides, guide profile and booking request screens work at desktop and mobile widths.
 - [ ] Pending booking copy matches the request-first model.
 - [ ] Private uploads remain disabled until persistent object storage is configured.
-- [ ] GitHub Actions is green, including Playwright browser tests.
+- [x] GitHub Actions is green, including Playwright Chromium browser tests.
 
 **Release recommendation:** publish this as a protected team-review Preview deployment first. Do not point a public custom domain at it or accept real customer data until the database, content, object storage and production policies are approved.
 
