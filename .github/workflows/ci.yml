@@ -82,9 +82,13 @@ jobs:
 
       - name: Run unit tests
         run: npm test
+        env:
+          RUN_PG_INTEGRATION: "false"
 
       - name: Run PostgreSQL integration tests
         run: npm run test:integration
+        env:
+          RUN_PG_INTEGRATION: "true"
 
       - name: Build production application
         run: npm run build
