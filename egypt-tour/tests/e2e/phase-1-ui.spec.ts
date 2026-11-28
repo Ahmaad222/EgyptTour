@@ -105,7 +105,7 @@ test("tourist and agency dashboards use real navigation labels in English and Ar
   await page.getByLabel("Email address").fill("emma@tourist.local");
   await page.getByLabel("Password", { exact: true }).fill("Demo-12345!");
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page).toHaveURL(/\\/dashboard$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("link", { name: "Explore destinations" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Explore journeys" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Find guides" })).toBeVisible();
@@ -123,7 +123,7 @@ test("tourist and agency dashboards use real navigation labels in English and Ar
   await agencyPage.getByLabel("Email address").fill("owner@nilehorizon.local");
   await agencyPage.getByLabel("Password", { exact: true }).fill("Demo-12345!");
   await agencyPage.getByRole("button", { name: "Log in" }).click();
-  await expect(agencyPage).toHaveURL(/\\/dashboard$/);
+  await expect(agencyPage).toHaveURL(/\/dashboard$/);
   await expect(agencyPage.getByRole("heading", { name: "Nile Horizon Tours" })).toBeVisible();
   await expect(agencyPage.getByRole("link", { name: "Find guides" })).toBeVisible();
   await expect(agencyPage.getByText("$3", { exact: true })).toHaveCount(0);
