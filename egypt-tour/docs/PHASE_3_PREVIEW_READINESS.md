@@ -52,6 +52,16 @@ The public discovery pages and booking request flow can be previewed with a corr
 5. Verify `/api/health` returns HTTP 200 and the database check is `ok`.
 6. Verify public listings show only approved agencies, approved guides and active journeys.
 
+### Preview-only demo identities
+
+When the protected Preview seed is enabled, the fictional demo accounts use the value stored in `SEED_DEMO_PASSWORD`:
+
+- Tourist: `emma@tourist.local`
+- Agency Owners: `owner@nilehorizon.local`, `owner@pharaohspath.local`, `owner@nubiangate.local`
+- Agency Staff: `staff@nilehorizon.local`
+
+Share the demo password only with the project team through a private channel. Do not share the Super Admin credentials with the team.
+
 The production seed intentionally skips demo accounts/data. The only exception is an explicit Vercel Preview opt-in that requires both `VERCEL_ENV=preview` and `ALLOW_PREVIEW_DEMO_SEED=true`; Production cannot use this path. The included fictional demo identities are for a protected team preview only. Never reuse their password in production or use real customer data.
 
 ## 5. Release checks
