@@ -98,7 +98,7 @@ The current application uses one `/dashboard` route and switches the displayed w
 - My bookings: request status, dates, selected guide/journey, estimate and agency response.
 - Saved guides: favourites and return links to guide profiles.
 - Find a guide: submit a guide-matching request and review suggestions.
-- Account: identity and security entry points.
+- Account summary and email-verification state. Profile editing and session controls are not yet separate dashboard modules in the baseline.
 
 ### Agency Owner workspace
 
