@@ -166,3 +166,21 @@ export type MessageKey = keyof typeof messages.en;
 export function t(locale: Locale, key: MessageKey): string {
   return messages[locale][key] ?? messages.en[key];
 }
+
+
+const arabicCityNames: Record<string, string> = {
+  "Cairo & Giza": "القاهرة والجيزة",
+  "Luxor": "الأقصر",
+  "Aswan": "أسوان",
+  "Upper Egypt": "صعيد مصر",
+  "Red Sea": "البحر الأحمر",
+  "Hurghada": "الغردقة",
+  "Marsa Alam": "مرسى علم",
+  "Sharm El Sheikh": "شرم الشيخ",
+  "Alexandria": "الإسكندرية",
+  "Abu Simbel": "أبو سمبل"
+};
+
+export function displayCity(locale: Locale, city: string): string {
+  return locale === "ar" ? arabicCityNames[city] ?? city : city;
+}
