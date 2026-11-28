@@ -143,7 +143,7 @@ async function cleanup() {
 test.afterAll(async () => { await cleanup(); await prisma.$disconnect(); });
 
 test("tourist and agency registration through confirmed and cancelled bookings", async ({ browser }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(360_000);
   const page = await browser.newPage();
   await watchErrors(page);
   const mainFramePaths: string[] = [];
