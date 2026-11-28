@@ -1,7 +1,7 @@
 # Egypt Tour — Phase 3 Preview and Release Readiness
 
-**Status:** Deployment checklist; not a claim that a hosted environment is already provisioned.  
-**Application branch:** `phase-3/bilingual-team-preview`.  
+**Status:** Application changes are prepared for a protected team Preview; Vercel project, GitHub connection and preview database still require setup.  
+**Preview source branch:** `phase-3/preview-deployment` (includes the bilingual UI and preview-safety work).  
 **Default language:** English. Arabic is selected explicitly and persisted in the `egypt-tour-locale` cookie. Arabic changes the document to RTL.
 
 ## 1. What is ready in the code
@@ -10,16 +10,20 @@
 - Persistent English / Arabic selector on desktop and mobile navigation.
 - Arabic page direction is set at the document level (`dir="rtl"`), not just text alignment.
 - Localized public navigation, home sections, destination/journey/guide catalogues, destination brochure labels, guide/tour detail labels, booking form and account entry forms.
+- Localized tourist and agency dashboards, including navigation, booking states, common forms and empty states.
+- The previous literal `$3` dashboard navigation placeholders are removed and covered by browser assertions.
 - The homepage explains the request-first booking flow and clearly states that a pending request does not reserve dates or collect payment.
 - `/api/health` checks the database without returning connection details.
 - GitHub Actions validates Prisma, migrates an isolated PostgreSQL 16 database, runs lint/typecheck/unit/integration tests, builds the app, and runs Playwright Chromium browser tests.
+- Playwright captures English and Arabic public/dashboard evidence as workflow artifacts.
 
 ## 2. Hosted preview prerequisites
 
-This application is not a static website. It uses server-side Next.js routes, Prisma, PostgreSQL, authentication sessions and private document storage. A public preview requires:
+This application is not a static website. It uses server-side Next.js routes, Prisma, PostgreSQL, authentication sessions and private document storage. A team Preview requires:
 
 | Setting / service | Requirement |
 |---|---|
+| GitHub connection | Add a GitHub Login Connection to the Vercel account/team so Vercel can access `Ahmaad222/EgyptTour` |
 | Hosting | Vercel project connected to this repository; set the project Root Directory to `egypt-tour` |
 | Runtime | Node.js 22 |
 | Database | A dedicated PostgreSQL 16 preview database; do not reuse production or CI databases |
@@ -36,21 +40,22 @@ Use separate database credentials and data for Preview and Production environmen
 
 ## 3. Important production limitation: private documents
 
-The current private document adapter writes to the server filesystem outside `public/`. Vercel serverless filesystems are not a persistent shared file store. The API now returns HTTP 503 for private document uploads/downloads on Vercel, preventing files from appearing to upload successfully and then disappearing. Re-enable those endpoints only after the adapter is moved to private object storage and its authorization/download behavior is verified.
+The current private document adapter writes to the server filesystem outside `public/`. Vercel serverless filesystems are not a persistent shared file store. The API returns HTTP 503 for private document uploads/downloads on Vercel, preventing files from appearing to upload successfully and then disappearing. Re-enable those endpoints only after the adapter is moved to private object storage and its authorization/download behavior is verified.
 
-The public discovery pages and booking request flow can be previewed with a correctly provisioned PostgreSQL database. Payment collection, commission ledger, independent guide accounts and a full notification centre are not part of this release.
+The public discovery pages, tourist dashboard, agency workspace and request-first booking flow can be previewed with a correctly provisioned PostgreSQL database. Payment collection, commission ledger, independent guide accounts and a full notification centre are not part of this release.
 
 ## 4. Database and content preparation
 
-1. Provision a dedicated preview PostgreSQL database.
-2. Set `DATABASE_URL` in the Vercel Preview environment.
-3. Apply checked-in migrations with `npx prisma migrate deploy` from the `egypt-tour/` project directory.
-4. The configured Vercel build command (`npm run build:vercel`) runs `prisma migrate deploy` and the safe seed command. In Preview only, set both `SEED_DEMO=true` and `ALLOW_PREVIEW_DEMO_SEED=true` to create fictional agency, guide, tour and tourist fixtures.
-5. Set `SEED_DEMO_PASSWORD` to a strong secret different from the Super Admin password. The demo accounts use this secret; do not publish it in the website or repository.
-6. Enable Vercel Deployment Protection or otherwise restrict the preview URL to the project team before sharing demo sign-in details.
-7. Verify the seeded listings show only the fictional approved demo agencies, approved guides and active journeys.
-5. Verify `/api/health` returns HTTP 200 and the database check is `ok`.
-6. Verify public listings show only approved agencies, approved guides and active journeys.
+1. Add/confirm the GitHub Login Connection in Vercel.
+2. Create or connect the `egypt-tour` Vercel project using repository `Ahmaad222/EgyptTour` and Root Directory `egypt-tour`. Keep the deployment protected for team review.
+3. Provision a dedicated preview PostgreSQL database.
+4. Set `DATABASE_URL` in the Vercel Preview environment.
+5. Set `APP_ORIGIN` to the exact HTTPS Preview origin. Set the owner-controlled Super Admin email and a unique random password as encrypted secrets.
+6. The configured Vercel build command (`npm run build:vercel`) runs `prisma migrate deploy` and the safe seed command. In Preview only, set both `SEED_DEMO=true` and `ALLOW_PREVIEW_DEMO_SEED=true` to create fictional agency, guide, tour and tourist fixtures.
+7. Set `SEED_DEMO_PASSWORD` to a strong secret different from the Super Admin password. The demo accounts use this secret; do not publish it in the website or repository.
+8. Enable Vercel Deployment Protection before sharing the Preview URL and demo sign-in details.
+9. Verify the seeded listings show only fictional approved demo agencies, approved guides and active journeys.
+10. Verify `/api/health` returns HTTP 200 and the database check is `ok`.
 
 ### Preview-only demo identities
 
@@ -66,6 +71,7 @@ The production seed intentionally skips demo accounts/data. The only exception i
 
 ## 5. Release checks
 
+- [ ] GitHub Login Connection is configured in Vercel.
 - [ ] Vercel project is connected and a Preview deployment URL is returned.
 - [ ] Preview database is isolated from production and CI.
 - [ ] Vercel Root Directory is `egypt-tour` and the deployment uses `npm run build:vercel`.
@@ -77,9 +83,12 @@ The production seed intentionally skips demo accounts/data. The only exception i
 - [ ] `/api/health` is healthy.
 - [ ] English loads by default in a fresh browser.
 - [ ] Arabic selection persists after navigation and refresh; `html[dir="rtl"]` is present.
+- [ ] Tourist and agency dashboards render localized navigation without placeholder labels.
 - [ ] Home, destinations, journeys, guides, guide profile and booking request screens work at desktop and mobile widths.
 - [ ] Pending booking copy matches the request-first model.
 - [ ] Private uploads remain disabled until persistent object storage is configured.
-- [ ] CI is green, including Playwright browser tests.
+- [ ] GitHub Actions is green, including Playwright browser tests.
 
-**Release recommendation:** publish this as a team-review Preview deployment first. Do not point a public custom domain at it or accept real customer data until the database, content, object storage and production policies are approved.
+**Release recommendation:** publish this as a protected team-review Preview deployment first. Do not point a public custom domain at it or accept real customer data until the database, content, object storage and production policies are approved.
+
+See [TEAM_PREVIEW_WALKTHROUGH.md](TEAM_PREVIEW_WALKTHROUGH.md) for the recommended stakeholder demo sequence and account roles.
