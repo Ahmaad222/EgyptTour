@@ -251,8 +251,8 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await tourForm.getByLabel("Duration", { exact: true }).fill("1 day");
     await tourForm.getByLabel("Duration days").fill("1");
     await tourForm.getByLabel("Meeting point").fill("Cairo, Egypt");
-    await tourForm.getByLabel("Included (one per line)").fill("Private local guide\\nPrivate transport");
-    await tourForm.getByLabel("Not included (one per line)").fill("Admission tickets\\nPersonal expenses");
+    await tourForm.getByLabel("Included (one per line)").fill("Private local guide\nPrivate transport");
+    await tourForm.getByLabel("Not included (one per line)").fill("Admission tickets\nPersonal expenses");
     await tourForm.getByLabel("Cancellation policy").fill("Free cancellation up to 24 hours before departure.");
     console.info("[E2E checkpoint] private experience details filled");
     await tourForm.getByRole("button", { name: "Publish private experience" }).click();
