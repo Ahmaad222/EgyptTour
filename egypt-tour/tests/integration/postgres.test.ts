@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { getOptionalTestDatabaseUrl, INACTIVE_TEST_DATABASE_URL } from "../../scripts/test-database-safety.mjs";
 import { createBookingWithAudit } from "@/lib/booking-creation";
 import { lockBookingResourcesWith } from "@/lib/booking-locks";
+import { createCommissionEntry, earnCommissionForCompletion, findActiveCommissionRule, markCommissionForCancellation } from "@/lib/commission";
 
 const testUrl = getOptionalTestDatabaseUrl();
 const enabled = process.env.RUN_PG_INTEGRATION === "true";
@@ -13,6 +14,8 @@ const prisma = new PrismaClient({ datasources: { db: { url: testUrl ?? INACTIVE_
 const marker = randomUUID();
 const bookingIds: string[] = [];
 const transportBookingIds: string[] = [];
+const commissionEntryIds: string[] = [];
+const commissionRuleIds: string[] = [];
 let driverId = "";
 let vehicleId = "";
 let offeringId = "";
@@ -105,6 +108,8 @@ pgDescribe("PostgreSQL 16 integration: booking constraints", () => {
   afterAll(async () => {
     if (userId) await prisma.auditLog.deleteMany({ where: { actorUserId: userId } });
     if (userId) await prisma.notification.deleteMany({ where: { userId, body: { contains: marker } } });
+    if (commissionEntryIds.length) await prisma.commissionEntry.deleteMany({ where: { id: { in: commissionEntryIds } } });
+    if (commissionRuleIds.length) await prisma.commissionRule.deleteMany({ where: { id: { in: commissionRuleIds } } });
     if (transportBookingIds.length) await prisma.transportBooking.deleteMany({ where: { id: { in: transportBookingIds } } });
     if (bookingIds.length) await prisma.booking.deleteMany({ where: { id: { in: bookingIds } } });
     if (offeringId) await prisma.transportOffering.deleteMany({ where: { id: offeringId } });
@@ -165,6 +170,100 @@ pgDescribe("PostgreSQL 16 integration: booking constraints", () => {
       return true;
     });
     expect(acquired).toBe(true);
+  });
+
+  it("prefers provider-specific commission rules and falls back to the service default", async () => {
+    const defaultRule = await prisma.commissionRule.create({
+      data: {
+        name: `Default tour commission ${marker}`,
+        serviceType: "TOUR",
+        providerType: null,
+        rateBps: 500,
+        earningTrigger: "ON_COMPLETION",
+        isActive: true,
+      },
+    });
+    const providerRule = await prisma.commissionRule.create({
+      data: {
+        name: `Agency tour commission ${marker}`,
+        serviceType: "TOUR",
+        providerType: "AGENCY",
+        rateBps: 750,
+        earningTrigger: "ON_COMPLETION",
+        isActive: true,
+      },
+    });
+    commissionRuleIds.push(defaultRule.id, providerRule.id);
+
+    const specific = await prisma.$transaction((tx) => findActiveCommissionRule(tx, "TOUR", "AGENCY"));
+    expect(specific?.id).toBe(providerRule.id);
+
+    await prisma.commissionRule.update({ where: { id: providerRule.id }, data: { isActive: false } });
+    const fallback = await prisma.$transaction((tx) => findActiveCommissionRule(tx, "TOUR", "AGENCY"));
+    expect(fallback?.id).toBe(defaultRule.id);
+  });
+
+  it("snapshots commission terms, earns on completion, and flags earned cancellation for reversal", async () => {
+    const rule = await prisma.commissionRule.create({
+      data: {
+        name: `Immutable commission snapshot ${marker}`,
+        serviceType: "TOUR",
+        providerType: "AGENCY",
+        rateBps: 1_250,
+        earningTrigger: "ON_COMPLETION",
+        isActive: true,
+      },
+    });
+    commissionRuleIds.push(rule.id);
+
+    const booking = await createBooking("CONFIRMED", "2038-05-10", "2038-05-10", "250.00");
+    const input = {
+      bookingId: booking.id,
+      agencyId: agencyA,
+      providerType: "AGENCY" as const,
+      serviceType: "TOUR" as const,
+      currency: "USD",
+      finalPrice: new Prisma.Decimal("250.00"),
+      now: new Date("2038-05-01T00:00:00.000Z"),
+    };
+    const entry = await prisma.$transaction((tx) => createCommissionEntry(tx, input));
+    expect(entry).not.toBeNull();
+    if (!entry) throw new Error("Expected an active commission rule to create a ledger entry.");
+    commissionEntryIds.push(entry.id);
+
+    expect(entry).toMatchObject({
+      bookingId: booking.id,
+      ruleId: rule.id,
+      ruleNameSnapshot: rule.name,
+      serviceType: "TOUR",
+      providerType: "AGENCY",
+      commissionRateBps: 1_250,
+      earningTrigger: "ON_COMPLETION",
+      status: "PENDING",
+    });
+    expect(entry.grossAmount.toFixed(2)).toBe("250.00");
+    expect(entry.commissionAmount.toFixed(2)).toBe("31.25");
+    expect(entry.providerNetAmount.toFixed(2)).toBe("218.75");
+
+    await prisma.commissionRule.update({ where: { id: rule.id }, data: { name: "Updated rule", rateBps: 2_000 } });
+    const duplicate = await prisma.$transaction((tx) => createCommissionEntry(tx, input));
+    expect(duplicate?.id).toBe(entry.id);
+    expect(duplicate?.ruleNameSnapshot).toBe(rule.name);
+    expect(duplicate?.commissionRateBps).toBe(1_250);
+
+    await prisma.$transaction((tx) => earnCommissionForCompletion(tx, {
+      bookingId: booking.id,
+      now: new Date("2038-05-11T00:00:00.000Z"),
+    }));
+    expect((await prisma.commissionEntry.findUniqueOrThrow({ where: { id: entry.id } })).status).toBe("EARNED");
+
+    await prisma.$transaction((tx) => markCommissionForCancellation(tx, {
+      bookingId: booking.id,
+      now: new Date("2038-05-12T00:00:00.000Z"),
+    }));
+    const reversal = await prisma.commissionEntry.findUniqueOrThrow({ where: { id: entry.id } });
+    expect(reversal.status).toBe("REVERSAL_REQUIRED");
+    expect(reversal.reversalRequiredAt).toEqual(new Date("2038-05-12T00:00:00.000Z"));
   });
 
   it("rejects overlapping active transport requests for the same driver and vehicle", async () => {
