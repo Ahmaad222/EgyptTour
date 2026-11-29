@@ -542,8 +542,9 @@ test("tourist and agency registration through confirmed and cancelled bookings",
         isActive: true,
       },
     });
-    expect(commissionRuleResponse.status(), await commissionRuleResponse.text()).toBe(201);
-    const commissionRule = (await commissionRuleResponse.json()).rule as { id: string; rateBps: number; isActive: boolean };
+    const commissionRulePayload = await commissionRuleResponse.json();
+    expect(commissionRuleResponse.status(), JSON.stringify(commissionRulePayload)).toBe(201);
+    const commissionRule = commissionRulePayload.rule as { id: string; rateBps: number; isActive: boolean };
     expect(commissionRule).toMatchObject({ rateBps: 1_000, isActive: true });
 
     await ownerPage.goto("/dashboard");
