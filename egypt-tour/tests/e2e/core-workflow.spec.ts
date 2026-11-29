@@ -222,7 +222,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await guideForm.getByLabel("Cities, comma separated").fill("Cairo & Giza");
     await guideForm.getByLabel("Daily price USD").fill("100");
     await guideForm.getByRole("button", { name: "Add guide" }).click();
-    await expect(ownerPage.getByText(guideName)).toBeVisible();
+    await expect(ownerPage.getByRole("heading", { name: new RegExp(guideName) })).toBeVisible();
 
     const tourForm = ownerPage.getByRole("heading", { name: "Publish a journey" }).locator("..").locator("form");
     await tourForm.getByLabel("Name").fill(tourName);
