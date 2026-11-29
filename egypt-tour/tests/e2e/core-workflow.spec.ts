@@ -231,7 +231,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await tourForm.getByLabel("Duration", { exact: true }).fill("1 day");
     await tourForm.getByLabel("Duration days").fill("1");
     await tourForm.getByRole("button", { name: "Create trip" }).click();
-    await expect(ownerPage.getByText(tourName)).toBeVisible();
+    await expect(ownerPage.getByRole("heading", { name: new RegExp(tourName) })).toBeVisible();
     const dbAgency = await prisma.agency.findFirstOrThrow({ where: { email: ownerEmail }, select: { id: true } });
     const dbGuide = await prisma.guideProfile.findFirstOrThrow({ where: { agencyId: dbAgency.id, name: guideName }, select: { id: true } });
     const dbTour = await prisma.tour.findFirstOrThrow({ where: { agencyId: dbAgency.id, name: tourName }, select: { id: true } });
