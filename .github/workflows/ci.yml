@@ -80,3 +80,14 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser end-to-end tests
         run: npm run test:e2e
+      - name: Package complete source archive
+        if: always()
+        run: git -C .. archive --format=zip --output=EgyptTour-source.zip HEAD
+      - name: Upload complete source archive
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: EgyptTour-source
+          path: EgyptTour-source.zip
+          if-no-files-found: error
+          retention-days: 7
