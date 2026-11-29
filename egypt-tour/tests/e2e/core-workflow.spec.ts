@@ -358,8 +358,8 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     const ownerPersonalBookings = await ownerPage.request.get("/api/bookings?scope=personal");
     expect(ownerPersonalBookings.status()).toBe(200);
     expect((await ownerPersonalBookings.json()).bookings.every((booking: { tourist: { id: string } }) => booking.tourist.id === ownerAUser.id)).toBe(true);
-    await ownerPage.getByRole("button", { name: "Agency area" }).click();
-    await ownerPage.getByLabel("Agency workspace").selectOption(dbAgencyB.id);
+    await ownerPage.getByRole("button", { name: "Agency workspace" }).click();
+    await ownerPage.getByLabel("Provider workspace").selectOption(dbAgencyB.id);
 
     expect((await adminPage.request.patch(`/api/admin/guides/${staffGuideId}`, { headers: { origin: "http://localhost:3100" }, data: { status: "APPROVED" } })).status()).toBe(200);
     expect((await adminPage.request.post("/api/agency/members", { headers: { origin: "http://localhost:3100" }, data: { agencyId: dbAgencyB.id, email: roleProbeEmail } })).status()).toBe(403);
@@ -521,8 +521,8 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await page.screenshot({ path: "test-results/booking-pending.png", fullPage: true });
 
     await ownerPage.goto("/dashboard");
-    await ownerPage.getByRole("button", { name: "Agency area" }).click();
-    await ownerPage.getByLabel("Agency workspace").selectOption(dbAgency.id);
+    await ownerPage.getByRole("button", { name: "Agency workspace" }).click();
+    await ownerPage.getByLabel("Provider workspace").selectOption(dbAgency.id);
     await expect(ownerPage.getByRole("heading", { name: "Incoming booking requests" })).toBeVisible();
     ownerPage.once("dialog", (dialog) => dialog.accept("275"));
     await ownerPage.getByRole("row").filter({ hasText: tourName }).getByRole("button", { name: "Set price & confirm" }).click();
