@@ -236,7 +236,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await expect(ownerPage.getByRole("heading", { name: new RegExp(guideName) })).toBeVisible();
 
     console.info("[E2E checkpoint] starting private experience creation");
-    const tourForm = ownerPage.getByRole("heading", { name: "Publish a private experience" }).locator("..").locator("form");
+    const tourForm = ownerPage.getByRole("heading", { name: "Publish a private experience" }).locator("..").locator("form").first();
     await tourForm.getByLabel("English name").fill(tourName);
     console.info("[E2E checkpoint] tour English name filled");
     await tourForm.getByLabel("Arabic name").fill(`رحلة خاصة ${marker}`);
