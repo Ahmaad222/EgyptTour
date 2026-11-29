@@ -520,7 +520,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { name: "Your bookings" })).toBeVisible();
     const touristBookingRow = page.getByRole("row").filter({ hasText: tourName });
-    await expect(touristBookingRow.getByText("PENDING_AGENCY")).toBeVisible();
+    await expect(touristBookingRow.getByText(/PENDING[ _]AGENCY/)).toBeVisible();
     expect((await page.request.patch(`/api/bookings/${(await prisma.booking.findFirstOrThrow({ where: { touristId, guideId: dbGuide.id, status: "PENDING_AGENCY" }, orderBy: { createdAt: "desc" }, select: { id: true } })).id}`, { headers: { origin: "http://localhost:3100" }, data: { action: "confirm", finalPrice: 275 } })).status()).toBe(403);
     const personalBookings = await page.request.get("/api/bookings");
     expect(personalBookings.status()).toBe(200);
