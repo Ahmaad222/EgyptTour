@@ -12,7 +12,17 @@ export async function GET(request: Request) {
     const agencyIds = session.memberships.map((m) => m.agencyId);
     if (!requestedAgencyId) throw new Error("Select an agency workspace you belong to.");
     if (session.platformRole !== "SUPER_ADMIN" && !agencyIds.includes(requestedAgencyId)) throw new Error("Forbidden");
-    const agencies = await prisma.agency.findMany({ where: { id: requestedAgencyId }, include: { members: { include: { user: { select: { id: true, name: true, email: true } } } }, guides: { include: { workingDays: true, blockedDates: true }, take: 100 }, tours: { take: 100 }, bookings: { include: { guide: { select: { id: true, name: true } }, tourist: { select: { id: true, name: true, email: true } }, tour: { select: { id: true, name: true } } }, orderBy: { createdAt: "desc" }, take: 100 }, documents: { select: { id: true, type: true, fileName: true, sizeBytes: true, createdAt: true } } } });
+    const agencies = await prisma.agency.findMany({ where: { id: requestedAgencyId }, include: {
+      members: { include: { user: { select: { id: true, name: true, email: true } } } },
+      guides: { include: { workingDays: true, blockedDates: true, vehicles: true, transportOfferings: true }, take: 100 },
+      drivers: { include: { vehicles: true, offerings: true, workingDays: true, blockedDates: true, documents: { select: { id: true, type: true, fileName: true, sizeBytes: true, createdAt: true } }, invitations: { select: { id: true, email: true, expiresAt: true, acceptedAt: true } } }, take: 100 },
+      vehicles: { include: { driver: { select: { id: true, name: true } }, guide: { select: { id: true, name: true } }, blockedDates: true, documents: { select: { id: true, type: true, fileName: true, sizeBytes: true, createdAt: true } } }, take: 100 },
+      transportOfferings: { include: { vehicle: true, driver: { select: { id: true, name: true } }, guide: { select: { id: true, name: true } } }, orderBy: { createdAt: "desc" }, take: 100 },
+      transportBookings: { include: { tourist: { select: { id: true, name: true, email: true } }, offering: { select: { id: true, title: true, mode: true, serviceType: true } }, driver: { select: { id: true, name: true } }, guide: { select: { id: true, name: true } }, vehicle: { select: { id: true, type: true, make: true, model: true } } }, orderBy: { createdAt: "desc" }, take: 100 },
+      tours: { include: { translations: true }, take: 100 },
+      bookings: { include: { guide: { select: { id: true, name: true } }, tourist: { select: { id: true, name: true, email: true } }, tour: { select: { id: true, name: true } }, transportOffering: { select: { id: true, title: true, mode: true } }, vehicle: { select: { type: true, make: true, model: true } } }, orderBy: { createdAt: "desc" }, take: 100 },
+      documents: { select: { id: true, type: true, fileName: true, sizeBytes: true, createdAt: true } },
+    } });
     return NextResponse.json({ agencies });
   } catch (error) { return errorResponse(error); }
 }

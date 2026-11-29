@@ -22,6 +22,19 @@ export default async function GuidePage({ params, searchParams }: { params: Prom
   if (!guide) notFound();
   const tours = await prisma.tour.findMany({ where: { agencyId: guide.agencyId, isActive: true }, include: { agency: true }, orderBy: { name: "asc" } });
   const selectedTour = tours.find((tour) => tour.id === tourId);
+  const transportOptions = await prisma.transportOffering.findMany({
+    where: {
+      guideId: guide.id,
+      mode: "GUIDE_AS_DRIVER",
+      serviceType: "GUIDED_DAY",
+      isActive: true,
+      status: "APPROVED",
+      agency: { status: "APPROVED" },
+      vehicle: { status: "APPROVED" },
+    },
+    include: { vehicle: { select: { make: true, model: true, passengerCapacity: true } } },
+    orderBy: { price: "asc" },
+  });
 
   return <>
     <Header />
@@ -49,7 +62,7 @@ export default async function GuidePage({ params, searchParams }: { params: Prom
           <p className="eyebrow">PLAN A JOURNEY</p><h2>Request a booking</h2>
           <p className="booking-panel__intro">Choose your dates and share a few details. The agency will review your request.</p>
           {selectedTour && <div className="selected-tour"><span>SELECTED JOURNEY</span><strong>{selectedTour.name}</strong><span>${Number(selectedTour.price).toFixed(2)} USD · fixed tour fee</span></div>}
-          <BookingForm guideId={guide.id} guideDailyRate={Number(guide.pricePerDay).toFixed(2)} defaultTourId={selectedTour?.id} tours={tours.map((tour) => ({ id: tour.id, name: tour.name, price: Number(tour.price).toFixed(2) }))} />
+          <BookingForm guideId={guide.id} guideDailyRate={Number(guide.pricePerDay).toFixed(2)} defaultTourId={selectedTour?.id} tours={tours.map((tour) => ({ id: tour.id, name: tour.name, price: Number(tour.price).toFixed(2) }))} transportOptions={transportOptions.map((option) => ({ id: option.id, title: option.title, price: Number(option.price).toFixed(2), vehicle: option.vehicle }))} />
           <p className="form-hint">No payment is taken here. A pending request does not reserve dates. The agency sets the final price when responding.</p>
         </aside>
       </div>

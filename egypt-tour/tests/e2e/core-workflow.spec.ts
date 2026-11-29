@@ -32,10 +32,10 @@ async function takeEmailPreview(kind: "Verify" | "Password reset", email: string
   let result = "";
   await expect.poll(async () => {
     try {
-      const entries = JSON.parse(await readFile(emailPreviewFile, "utf8")) as Array<{ kind: string; email: string; url: string }>;
+      const entries = JSON.parse(await readFile(emailPreviewFile, "utf8")) as Array<{ kind: string; email: string; code: string }>;
       const index = entries.findLastIndex((entry) => entry.kind === kind && entry.email === email);
       if (index < 0) return "";
-      result = entries[index].url;
+      result = entries[index].code;
       entries.splice(index, 1);
       await writeFile(emailPreviewFile, JSON.stringify(entries), { mode: 0o600 });
       return result;
@@ -44,32 +44,25 @@ async function takeEmailPreview(kind: "Verify" | "Password reset", email: string
   return result;
 }
 
-async function takeVerificationUrl(email: string) { return takeEmailPreview("Verify", email); }
-async function takePasswordResetUrl(email: string) { return takeEmailPreview("Password reset", email); }
+async function takeVerificationCode(email: string) { return takeEmailPreview("Verify", email); }
+async function takePasswordResetCode(email: string) { return takeEmailPreview("Password reset", email); }
 
-async function openLocalAuthPreview(page: Page, link: string) {
-  const url = new URL(link);
-  expect(url.origin).toBe("http://localhost:3100");
-  try {
-    await page.goto(`${url.pathname}${url.search}`);
-  } catch {
-    throw new Error("The local authentication preview page could not be opened.");
-  }
+async function verifyCode(page: Page, email: string, code: string, expectedStatus: number) {
+  const response = await page.request.post("/api/auth/verify", {
+    headers: { origin: "http://localhost:3100" },
+    data: { email, code },
+  });
+  expect(response.status(), `email verification for ${email}`).toBe(expectedStatus);
 }
 
 async function verifyFromDevelopmentEmail(page: Page, email: string) {
-  const link = await takeVerificationUrl(email);
-  const token = new URL(link).searchParams.get("token");
-  expect(token).toBeTruthy();
-  const response = await page.request.post("/api/auth/verify", { headers: { origin: "http://localhost:3100" }, data: { token } });
+  const code = await takeVerificationCode(email);
+  const response = await page.request.post("/api/auth/verify", {
+    headers: { origin: "http://localhost:3100" },
+    data: { email, code },
+  });
   expect(response.status(), `email verification for ${email}`).toBe(200);
-  await page.reload();
-}
-
-async function verifyTokenFromUrl(page: Page, link: string, expectedStatus: number) {
-  const token = new URL(link).searchParams.get("token");
-  const response = await page.request.post("/api/auth/verify", { headers: { origin: "http://localhost:3100" }, data: { token } });
-  expect(response.status()).toBe(expectedStatus);
+  await page.goto("/dashboard");
 }
 
 async function watchErrors(page: Page) {
@@ -184,13 +177,19 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     const touristRegistration = page.waitForResponse((response) => response.url().includes("/api/auth/register"), { timeout: 30_000 });
     await page.getByRole("button", { name: "Create account" }).click();
     expect((await touristRegistration).status()).toBe(201);
-    await expect(page).toHaveURL(/\/dashboard$/);
-    const oldVerifyLink = await takeVerificationUrl(touristEmail);
+    await expect(page).toHaveURL((url) => url.pathname === "/verify" && url.searchParams.get("email") === touristEmail);
+    const oldVerifyCode = await takeVerificationCode(touristEmail);
     const resend = await page.request.post("/api/auth/verification-resend", { headers: { origin: "http://localhost:3100" }, data: { email: touristEmail } });
     expect(resend.status(), await resend.text()).toBe(200);
-    const newVerifyLink = await takeVerificationUrl(touristEmail);
-    await verifyTokenFromUrl(page, oldVerifyLink, 400);
-    await verifyTokenFromUrl(page, newVerifyLink, 200);
+    let newVerifyCode = await takeVerificationCode(touristEmail);
+    for (let attempt = 0; newVerifyCode === oldVerifyCode && attempt < 2; attempt += 1) {
+      const anotherResend = await page.request.post("/api/auth/verification-resend", { headers: { origin: "http://localhost:3100" }, data: { email: touristEmail } });
+      expect(anotherResend.status(), await anotherResend.text()).toBe(200);
+      newVerifyCode = await takeVerificationCode(touristEmail);
+    }
+    expect(newVerifyCode).not.toBe(oldVerifyCode);
+    await verifyCode(page, touristEmail, oldVerifyCode, 400);
+    await verifyCode(page, touristEmail, newVerifyCode, 200);
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { name: /Welcome, E2E/ })).toBeVisible();
     await expect(page.getByText("Verify your email before creating bookings or changing agency data.")).toHaveCount(0);
@@ -208,7 +207,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await ownerPage.getByLabel("Address").fill("Cairo, Egypt");
     await ownerPage.getByLabel("License number").fill(`E2E-${marker}`);
     await ownerPage.getByRole("button", { name: /Register agency/ }).click();
-    await expect(ownerPage).toHaveURL(/\/dashboard$/);
+    await expect(ownerPage).toHaveURL((url) => url.pathname === "/dashboard");
     await verifyFromDevelopmentEmail(ownerPage, ownerEmail);
     await ownerPage.goto("/dashboard");
     await expect(ownerPage.getByText("Verify your email before creating bookings or changing agency data.")).toHaveCount(0);
@@ -548,12 +547,10 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     expect((await apiSessionPage.request.get("/api/auth/me")).status()).toBe(200);
     const resetRequest = await page.request.post("/api/auth/password-reset", { headers: { origin: "http://localhost:3100" }, data: { email: touristEmail } });
     expect(resetRequest.status()).toBe(200);
-    const resetLink = await takePasswordResetUrl(touristEmail);
-    const resetToken = new URL(resetLink).searchParams.get("token");
-    expect(resetToken).toBeTruthy();
-    const shortPassword = await page.request.post("/api/auth/password-reset", { headers: { origin: "http://localhost:3100" }, data: { email: touristEmail, token: resetToken, password: "short" } });
+    const resetCode = await takePasswordResetCode(touristEmail);
+    const shortPassword = await page.request.post("/api/auth/password-reset", { headers: { origin: "http://localhost:3100" }, data: { email: touristEmail, code: resetCode, password: "short" } });
     expect(shortPassword.status()).toBe(400);
-    const resetResponse = await page.request.post("/api/auth/password-reset", { headers: { origin: "http://localhost:3100" }, data: { email: touristEmail, token: resetToken, password: "E2E-Tourist-Password-Updated-123!" } });
+    const resetResponse = await page.request.post("/api/auth/password-reset", { headers: { origin: "http://localhost:3100" }, data: { email: touristEmail, code: resetCode, password: "E2E-Tourist-Password-Updated-123!" } });
     expect(resetResponse.status()).toBe(200);
     expect((await (await page.request.get("/api/auth/me")).json()).user).toBeNull();
     expect((await (await apiSessionPage.request.get("/api/auth/me")).json()).user).toBeNull();
@@ -575,15 +572,18 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     const uiRegistration = verificationPage.waitForResponse((response) => response.url().includes("/api/auth/register"), { timeout: 30_000 });
     await verificationPage.getByRole("button", { name: "Create account" }).click();
     expect((await uiRegistration).status()).toBe(201);
-    await expect(verificationPage).toHaveURL(/\/dashboard$/);
-    const uiVerificationLink = await takeVerificationUrl(uiTouristEmail);
-    await openLocalAuthPreview(verificationPage, uiVerificationLink);
-    await expect(verificationPage.getByText("Your email is verified.")).toBeVisible();
+    await expect(verificationPage).toHaveURL((url) => url.pathname === "/verify" && url.searchParams.get("email") === uiTouristEmail);
+    const uiVerificationCode = await takeVerificationCode(uiTouristEmail);
+    await verificationPage.goto(`/verify?email=${encodeURIComponent(uiTouristEmail)}`);
+    await verificationPage.getByLabel("Verification code").fill(uiVerificationCode);
+    await verificationPage.getByRole("button", { name: "Verify email" }).click();
+    await verificationPage.waitForURL((url) => url.pathname === "/dashboard");
     await expect.poll(async () => (await prisma.user.findUnique({ where: { email: uiTouristEmail }, select: { emailVerifiedAt: true } }))?.emailVerifiedAt).not.toBeNull();
-    await verificationPage.reload();
-    await expect(verificationPage.getByText(/expired or already used/i)).toBeVisible();
-    await verificationPage.goto("/verify?token=invalid-verification-token-for-e2e");
-    await expect(verificationPage.getByText(/expired or already used/i)).toBeVisible();
+    const reusedVerificationCode = await verificationPage.request.post("/api/auth/verify", {
+      headers: { origin: "http://localhost:3100" },
+      data: { email: uiTouristEmail, code: uiVerificationCode },
+    });
+    expect(reusedVerificationCode.status()).toBe(400);
 
     const uiApiSessionPage = await browser.newPage();
     const uiApiLogin = await uiApiSessionPage.request.post("/api/auth/login", { headers: { origin: "http://localhost:3100" }, data: { email: uiTouristEmail, password: uiTouristPassword } });
@@ -593,13 +593,12 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await verificationPage.goto("/forgot-password");
     await verificationPage.getByLabel("Email").fill(uiTouristEmail);
     const uiResetRequest = verificationPage.waitForResponse((response) => response.url().includes("/api/auth/password-reset"), { timeout: 30_000 });
-    await verificationPage.getByRole("button", { name: "Send reset link" }).click();
+    await verificationPage.getByRole("button", { name: "Send reset code" }).click();
     expect((await uiResetRequest).status()).toBe(200);
     await expect(verificationPage.getByRole("status")).toContainText("If the account exists");
-    const uiResetLink = await takePasswordResetUrl(uiTouristEmail);
-    await openLocalAuthPreview(verificationPage, uiResetLink);
-    await expect(verificationPage.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
+    const uiResetCode = await takePasswordResetCode(uiTouristEmail);
     const resetForm = verificationPage.locator("form.form-card");
+    await resetForm.getByLabel("Six-digit reset code").fill(uiResetCode);
     await resetForm.getByLabel("New password").fill("short");
     await resetForm.getByRole("button", { name: "Update password" }).click();
     await expect(resetForm.getByRole("alert")).toHaveText("Password must be at least 10 characters.");
@@ -614,11 +613,11 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     expect((await (await uiApiSessionPage.request.get("/api/auth/me")).json()).user).toBeNull();
     expect((await verificationPage.request.get("/api/bookings")).status()).toBe(401);
     expect((await uiApiSessionPage.request.get("/api/bookings")).status()).toBe(401);
-    await openLocalAuthPreview(verificationPage, uiResetLink);
-    const reusedResetForm = verificationPage.locator("form.form-card");
-    await reusedResetForm.getByLabel("New password").fill(newUiPassword);
-    await reusedResetForm.getByRole("button", { name: "Update password" }).click();
-    await expect(reusedResetForm.getByRole("alert")).toContainText(/expired|already used/i);
+    const reusedResetCode = await verificationPage.request.post("/api/auth/password-reset", {
+      headers: { origin: "http://localhost:3100" },
+      data: { email: uiTouristEmail, code: uiResetCode, password: newUiPassword },
+    });
+    expect(reusedResetCode.status()).toBe(400);
     await uiApiSessionPage.close();
     await verificationPage.close();
 

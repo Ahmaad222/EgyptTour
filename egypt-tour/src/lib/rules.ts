@@ -32,13 +32,16 @@ export function calculatePrices(pricePerDay: Prisma.Decimal | number | string, t
   return { guidePrice: guide, tourPrice: tour, estimatedPrice: guide.plus(tour) };
 }
 
-export async function assertGuideAvailable(guideId: string, start: Date, end: Date, excludeBookingId?: string) {
-  const guide = await prisma.guideProfile.findUnique({ where: { id: guideId }, include: { workingDays: true, blockedDates: true } });
+export async function assertGuideAvailableWith(tx: Prisma.TransactionClient, guideId: string, start: Date, end: Date, excludeBookingId?: string) {
+  const guide = await tx.guideProfile.findUnique({ where: { id: guideId }, include: { workingDays: true, blockedDates: true } });
   if (!guide) throw new Error("Guide not found");
   const failure = availabilityFailure(guide.workingDays.map((day) => day.weekday), guide.blockedDates.map((day) => day.date.toISOString().slice(0, 10)), start, end);
   if (failure) throw new Error(failure);
-  const overlap = await prisma.booking.findFirst({ where: { guideId, status: BookingStatus.CONFIRMED, id: excludeBookingId ? { not: excludeBookingId } : undefined, startDate: { lte: end }, endDate: { gte: start } }, select: { id: true } });
-  if (overlap) throw new Error("The guide has a confirmed booking during these dates.");
+  const overlap = await tx.booking.findFirst({ where: { guideId, status: { in: [BookingStatus.PENDING_AGENCY, BookingStatus.CONFIRMED] }, id: excludeBookingId ? { not: excludeBookingId } : undefined, startDate: { lte: end }, endDate: { gte: start } }, select: { id: true } });
+  if (overlap) throw new Error("The guide already has a pending request or confirmed booking during these dates.");
+}
+export async function assertGuideAvailable(guideId: string, start: Date, end: Date, excludeBookingId?: string) {
+  return assertGuideAvailableWith(prisma, guideId, start, end, excludeBookingId);
 }
 
 export function decimal(value: number) { return new Prisma.Decimal(value.toFixed(2)); }

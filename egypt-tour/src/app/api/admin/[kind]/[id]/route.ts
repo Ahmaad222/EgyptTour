@@ -16,6 +16,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ kind:
         const agency = await tx.agency.update({ where: { id }, data: { status: status as "APPROVED" | "REJECTED" | "SUSPENDED", approvedAt: status === "APPROVED" ? new Date() : null } }); entityType = "Agency"; agencyId = agency.id;
       } else if (kind === "guides" && ["APPROVED", "REJECTED", "SUSPENDED"].includes(status)) {
         const guide = await tx.guideProfile.update({ where: { id }, data: { status: status as "APPROVED" | "REJECTED" | "SUSPENDED" } }); entityType = "GuideProfile"; agencyId = guide.agencyId;
+      } else if (kind === "tours" && ["ACTIVE", "INACTIVE"].includes(status)) {
+        const tour = await tx.tour.update({ where: { id }, data: { isActive: status === "ACTIVE", isPrivate: true } }); entityType = "Tour"; agencyId = tour.agencyId;
       } else if (kind === "users" && ["ACTIVE", "SUSPENDED"].includes(status)) {
         if (id === session.id) throw new Error("You cannot deactivate your own account.");
         await tx.user.update({ where: { id }, data: { isActive: status === "ACTIVE" } }); entityType = "User";

@@ -22,7 +22,7 @@ export async function createBookingWithAudit(
 ) {
   const booking = await tx.booking.create({
     data,
-    include: { guide: true, tour: true, agency: true },
+    include: { guide: true, tour: true, agency: true, transportOffering: true, vehicle: true },
   });
 
   if (audit.notifications?.length) {

@@ -20,6 +20,19 @@ const placeImages: Record<string, PlaceImage> = {
   "kom-ombo-temple": { src: "/images/egypt/sites/kom-ombo-temple.webp", alt: "Illustrative view of the symmetrical entrance at Kom Ombo Temple", credit: generatedCredit },
   "dendera-temple": { src: "/images/egypt/sites/dendera-temple.webp", alt: "Illustrative view of the decorated Hathor columns inside Dendera Temple", credit: generatedCredit },
   "abydos-temple": { src: "/images/egypt/sites/abydos-temple.webp", alt: "Illustrative view of an ancient temple court inspired by Abydos", credit: generatedCredit },
+  "old-cairo-citadel": { src: "/images/egypt/places/old-cairo-citadel.svg", alt: "Original editorial illustration of the Citadel and historic Cairo skyline", credit: "Egypt Tour original editorial illustration" },
+  "qaitbay-citadel": { src: "/images/egypt/places/qaitbay-citadel.svg", alt: "Original editorial illustration of Qaitbay Citadel beside Alexandria harbour", credit: "Egypt Tour original editorial illustration" },
+  "bibliotheca-alexandrina": { src: "/images/egypt/places/bibliotheca-alexandrina.svg", alt: "Original editorial illustration of the circular Bibliotheca Alexandrina facade", credit: "Egypt Tour original editorial illustration" },
+  "catacombs-of-kom-el-shoqafa": { src: "/images/egypt/places/catacombs-kom-el-shoqafa.svg", alt: "Original editorial illustration of the underground arches and chambers at Kom el-Shoqafa", credit: "Egypt Tour original editorial illustration" },
+  "hurghada-giftun-islands": { src: "/images/egypt/places/hurghada-giftun.svg", alt: "Original editorial illustration of Giftun Island, Red Sea water and sailing", credit: "Egypt Tour original editorial illustration" },
+  "el-gouna": { src: "/images/egypt/places/el-gouna.svg", alt: "Original editorial illustration of El Gouna lagoons, marina and waterfront villas", credit: "Egypt Tour original editorial illustration" },
+  "marsa-alam": { src: "/images/egypt/places/marsa-alam.svg", alt: "Original editorial illustration of a sea turtle and coral reef at Marsa Alam", credit: "Egypt Tour original editorial illustration" },
+  "wadi-el-rayan": { src: "/images/egypt/places/wadi-el-rayan.svg", alt: "Original editorial illustration of Wadi El Rayan waterfalls and desert lakes", credit: "Egypt Tour original editorial illustration" },
+  "tunis-village-qarun-lake": { src: "/images/egypt/places/tunis-village-qarun.svg", alt: "Original editorial illustration of pottery workshops and Lake Qarun near Tunis Village", credit: "Egypt Tour original editorial illustration" },
+  "siwa-oasis": { src: "/images/egypt/places/siwa-oasis.svg", alt: "Original editorial illustration of Siwa Oasis, salt lake and palm groves", credit: "Egypt Tour original editorial illustration" },
+  "white-desert": { src: "/images/egypt/places/white-desert.svg", alt: "Original editorial illustration of the White Desert's sculpted chalk formations", credit: "Egypt Tour original editorial illustration" },
+  "sharm-el-sheikh": { src: "/images/egypt/places/sharm-el-sheikh.svg", alt: "Original editorial illustration of the Red Sea coast and Sinai mountains near Sharm El Sheikh", credit: "Egypt Tour original editorial illustration" },
+  "saint-catherine-mount-sinai": { src: "/images/egypt/places/saint-catherine-mount-sinai.svg", alt: "Original editorial illustration of Mount Sinai and Saint Catherine's monastery landscape", credit: "Egypt Tour original editorial illustration" },
 };
 
 const slugAliases: Record<string, string> = {

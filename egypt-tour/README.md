@@ -57,7 +57,7 @@ If you need to recreate an initial migration from a fresh schema, use `npx prism
 
 ## Seed accounts
 
-The seed preserves user, agency, guide, tour and booking records. It upserts public destinations and demo records; as a one-time catalogue cleanup it removes only the retired combined `dendera-abydos` destination so the new separate Dendera and Abydos records can replace it. Set `SEED_DEMO=false` to omit demo accounts and businesses. Demo data is always skipped when `NODE_ENV=production`.
+The seed preserves user, agency, guide, tour and booking records. It upserts public destinations and demo records; as a one-time catalogue cleanup it removes only the retired combined `dendera-abydos` destination so the new separate Dendera and Abydos records can replace it. Set `SEED_DEMO=false` to omit demo accounts and businesses. Demo records are skipped in Production; protected Vercel Preview can opt in only when `VERCEL_ENV=preview`, `ALLOW_PREVIEW_DEMO_SEED=true` and `SEED_DEMO=true`. Preview demo accounts use the separate `SEED_DEMO_PASSWORD` secret (at least 16 characters and different from the Super Admin password).
 
 With the example `.env` and `SEED_DEMO=true`, local demo logins share this development-only password: `Demo-12345!`.
 
@@ -76,13 +76,14 @@ The seed refuses to promote an existing ordinary user to Super Admin. Choose an 
 ## Features in this prototype
 
 - Public destination brochures with image galleries, local highlights, practical visit notes and Aswan Nile-experience discovery cards; approved guide and agency tour listings with city/language filters.
-- Tourist registration, login/logout, email verification and password reset. Development verification/reset URLs are printed to the Next.js server console because no paid email provider is configured.
-- Agency self-registration, owner/staff membership, guide profiles, working days, blocked dates, tours, booking responses and private documents.
-- Super Admin agency/guide approval, user suspension, booking intervention, platform overview and append-only application audit events.
+- Tourist registration, login/logout, six-digit email OTP verification, resend-code and OTP password recovery. Configure `RESEND_API_KEY`, `EMAIL_FROM` and `AUTH_TOKEN_PEPPER` to deliver real email securely; local development logs a preview when the provider is not configured.
+- Agency self-registration, owner/staff membership, independent guide profiles, working days, blocked dates, tours, driver and vehicle profiles, Cars & Transfers, optional guide-as-driver vehicle selection, booking responses and private documents.
+- Super Admin agency/guide/transport-provider approval, user suspension, booking intervention, destination content management, configurable commission rules and ledger, platform overview and append-only application audit events.
 - Guide suggestions matched deterministically by approved status, agency, city, language, every requested working day, blocked dates and confirmed booking conflicts.
+- Tourist custom multi-day itineraries with day-by-day destinations/stops, budget/preferences, agency quote submission and tourist acceptance.
 - Inclusive multi-day booking dates, USD-only decimal price snapshots, optional fixed-price tours, final agency pricing and cancellation/status rules.
 - Local private document storage outside `public/`, validated as PDF/JPG/PNG up to 5 MB. Download routes require an agency member or Super Admin session.
-- PostgreSQL exclusion constraint that rejects overlapping confirmed bookings even during concurrent requests.
+- PostgreSQL exclusion constraint plus transaction-scoped advisory locks that protect shared guides, drivers and vehicles across tour and transport bookings.
 
 ## Tests and production build
 
@@ -148,6 +149,22 @@ The E2E runner applies the existing migration, seeds and builds the app only aft
 - API operations check the session and tenant membership on the server. The database uses composite agency keys on guide/tour bookings.
 - Sensitive auth mutations use same-origin checks and per-process in-memory rate limits. Multiple app instances do not share those limits; configure shared rate limiting, monitoring, backups, production email and a security review before public deployment.
 - Local private files persist on the machine running Next.js. Back up `.private_uploads` along with PostgreSQL; never serve that directory statically.
-- USD is the only enabled currency. The supplied prototype does not yet implement payments, commissions, reviews, chat, Android, time slots, maps, cloud object storage or CI/CD. The forward-looking scope and planned delivery sequence are documented in [DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md).
+- USD is the only enabled currency. The commission rules and booking-level ledger are implemented for tours and transport, but no payment collection, refunds, supplier settlement or payouts are connected. Rules remain inactive until the owner approves commercial terms. Custom-trip quotes can show a rule-based commission estimate; accepting a quote is not payment settlement. Reviews, chat, Android, time slots, maps and cloud object storage are not implemented. GitHub Actions validates the database, lint, types, unit/integration/browser tests and production build. The forward-looking scope and planned delivery sequence are documented in [DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md).
 
 Historical prototype rules and verification reports: [DECISIONS.md](docs/DECISIONS.md), [SRS.md](docs/SRS.md), [PHASE_0_AUDIT.md](docs/PHASE_0_AUDIT.md), [TEST_REPORT.md](docs/TEST_REPORT.md), [IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md), [PHASE_2_IMPLEMENTATION.md](docs/PHASE_2_IMPLEMENTATION.md) and [DESTINATION_CONTENT_SOURCES.md](docs/DESTINATION_CONTENT_SOURCES.md). The forward-looking product scope is defined in [PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md); the older SRS/decision files document the supplied prototype and should not be treated as approval for new commercial behaviour.
+
+## Deployment configuration
+
+The Vercel project root directory must be `egypt-tour`; `vercel.json` selects `npm run build:vercel`. Preview builds apply pending Prisma migrations to the Preview database. Fictional demo data is seeded only when `ALLOW_PREVIEW_DEMO_SEED=true` and `SEED_DEMO=true` are set for the protected Preview branch, and it requires a unique `SEED_DEMO_PASSWORD`. Production demo seeding is never enabled. Production migrations are opt-in through `APPLY_PRODUCTION_MIGRATIONS=true` after an approved release window. Set `AUTH_TOKEN_PEPPER` for every hosted environment. If `APP_ORIGIN` is not set, same-origin checks use Vercel's deployment URL automatically; set `APP_ORIGIN` only when using a custom domain.
+
+## Transactional email setup
+
+The preferred low-cost provider is Gmail API. Create OAuth 2.0 credentials in Google Cloud, enable the Gmail API, and authorize a dedicated sender mailbox with the `https://www.googleapis.com/auth/gmail.send` scope. Store `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` and `GMAIL_FROM_EMAIL` as deployment secrets. The app exchanges the refresh token for a short-lived access token and sends email through Gmail API. Never commit OAuth credentials or refresh tokens.
+
+Resend remains an optional fallback if its `RESEND_API_KEY` and `EMAIL_FROM` are configured. For local development without a provider, the app prints an email preview to the server console.
+
+Email verification and password recovery codes are six digits, expire after 10 minutes, are single-use, and are stored as keyed hashes when the production pepper is configured. Also set a long random `AUTH_TOKEN_PEPPER` in production. Test signup, resend verification and password recovery using an inbox you control before launch.
+
+## Custom trip requests
+
+Tourists can submit a day-by-day itinerary at `/custom-trip` and follow requests at `/custom-trips`. Agency members can review open requests and submit one quote for their agency. The tourist can accept or decline the offer. An active `TOUR` commission rule is snapshotted as a quote estimate when one exists; commission rules are configured by a Super Admin and start inactive. Payment collection, refunds, supplier payouts and commission settlement are not implemented yet; acceptance is not proof of payment.
