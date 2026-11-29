@@ -4,6 +4,9 @@
 **Planning baseline:** 2026-11-28.  
 **Execution rule:** Every phase has an explicit acceptance gate. Do not start high-risk schema or payment work before the relevant product rules are approved.
 
+> **Current deployed baseline (2026-11-29):** The current source of truth for the active `feat/email-verification-custom-trips` branch and Vercel Preview is [PHASE_0_DEPLOYED_BASELINE_AUDIT.md](PHASE_0_DEPLOYED_BASELINE_AUDIT.md). Older Phase 0 and implementation-status documents are retained as historical records for earlier v2.1/v2.2 snapshots; use the deployed-baseline audit for EgyptTour 2.0 execution.
+
+
 ## Delivery principles
 
 1. Evolve the supplied v2.4.1 codebase; do not rewrite without evidence.
