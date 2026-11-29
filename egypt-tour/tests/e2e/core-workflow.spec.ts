@@ -333,7 +333,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     expect((await ownerPage.request.post("/api/agency/members", { headers: { origin: "http://localhost:3100" }, data: { agencyId: dbAgency.id, email: staffAEmail } })).status()).toBe(201);
 
     await ownerPage.goto("/dashboard");
-    await ownerPage.getByRole("button", { name: "Agency area" }).click();
+    await ownerPage.getByRole("button", { name: "Agency workspace" }).click();
     await ownerPage.getByLabel("Agency workspace").selectOption(dbAgencyB.id);
     await expect(ownerPage.getByRole("heading", { name: `E2E Agency B ${marker}` })).toBeVisible();
     const staffOwnerOnly = await ownerPage.request.patch("/api/agency", { headers: { origin: "http://localhost:3100" }, data: { agencyId: dbAgencyB.id, name: `E2E Agency B ${marker}`, description: "Second tenant for access tests.", phone: "+201000000001", address: "Alexandria, Egypt", city: "Alexandria" } });
