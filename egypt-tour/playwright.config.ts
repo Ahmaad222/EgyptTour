@@ -11,6 +11,8 @@ export default defineConfig({
   reporter: [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]],
   outputDir: "test-results",
   use: {
+    actionTimeout: 15_000,
+    navigationTimeout: 30_000,
     baseURL: "http://localhost:3100",
     // Auth links contain one-time tokens in their query string; keep request URLs and bodies out of traces.
     trace: "off",

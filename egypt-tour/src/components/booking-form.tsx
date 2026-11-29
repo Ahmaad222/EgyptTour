@@ -2,10 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { t, type Locale } from "@/lib/i18n";
 
 type TourOption = { id: string; name: string; price: string };
 
-export function BookingForm({ guideId, tours, defaultTourId, guideDailyRate }: { guideId: string; tours: TourOption[]; defaultTourId?: string; guideDailyRate: string }) {
+export function BookingForm({ guideId, tours, defaultTourId, guideDailyRate, locale = "en" }: { guideId: string; tours: TourOption[]; defaultTourId?: string; guideDailyRate: string; locale?: Locale }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -27,33 +28,33 @@ export function BookingForm({ guideId, tours, defaultTourId, guideDailyRate }: {
       });
       const result = await response.json();
       if (!response.ok) {
-        setError(result.error || "Your request could not be sent. Please try again.");
+        setError(result.error || t(locale, "booking.requestError"));
         return;
       }
-      setMessage(`Request sent. Estimated total: $${Number(result.booking.estimatedPrice).toFixed(2)} USD.`);
+      setMessage(`${t(locale, "booking.requestSent")} $${Number(result.booking.estimatedPrice).toFixed(2)} USD.`);
       router.refresh();
     } catch {
-      setError("The request could not reach the server. Please try again.");
+      setError(t(locale, "booking.serverError"));
     } finally {
       setBusy(false);
     }
   }
 
   return <>
-    <div className="booking-cost-lines" aria-label="Booking price details">
-      <div><span>Guide fee</span><strong>${guideDailyRate} <small>USD / day</small></strong></div>
-      <div><span>Journey fee</span><strong>{selectedTour ? `$${selectedTour.price} USD` : "Optional"}</strong></div>
-      <p>The guide fee covers each requested day. A selected tour is charged once per booking.</p>
+    <div className="booking-cost-lines" aria-label={locale === "ar" ? "تفاصيل تكلفة الحجز" : "Booking price details"}>
+      <div><span>{t(locale, "booking.guideFee")}</span><strong>${guideDailyRate} <small>{t(locale, "common.usdPerDay")}</small></strong></div>
+      <div><span>{t(locale, "booking.journeyFee")}</span><strong>{selectedTour ? `$${selectedTour.price} USD` : t(locale, "booking.optional")}</strong></div>
+      <p>{t(locale, "booking.priceExplanation")}</p>
     </div>
     <form className="form-card" onSubmit={submit}>
-      <label>Start date<input type="date" name="startDate" required /></label>
-      <label>End date<input type="date" name="endDate" required /></label>
-      <label>Group size<input type="number" name="groupSize" min="1" defaultValue="1" required /></label>
-      <label>Optional journey<select name="tourId" value={selectedTourId} onChange={(event) => setSelectedTourId(event.target.value)}><option value="">Book guide only</option>{tours.map((tour) => <option key={tour.id} value={tour.id}>{tour.name} · ${tour.price}</option>)}</select></label>
-      <label>Notes<textarea name="note" rows={3} placeholder="Share the places or details you have in mind." /></label>
+      <label>{t(locale, "booking.startDate")}<input type="date" name="startDate" required /></label>
+      <label>{t(locale, "booking.endDate")}<input type="date" name="endDate" required /></label>
+      <label>{t(locale, "booking.groupSize")}<input type="number" name="groupSize" min="1" defaultValue="1" required /></label>
+      <label>{t(locale, "booking.optionalJourney")}<select name="tourId" value={selectedTourId} onChange={(event) => setSelectedTourId(event.target.value)}><option value="">{t(locale, "booking.guideOnly")}</option>{tours.map((tour) => <option key={tour.id} value={tour.id}>{tour.name} · ${tour.price}</option>)}</select></label>
+      <label>{t(locale, "booking.notes")}<textarea name="note" rows={3} placeholder={t(locale, "booking.notesPlaceholder")} /></label>
       {error && <p className="form-error" role="alert">{error}</p>}
       {message && <p className="message" role="status" aria-live="polite">{message}</p>}
-      <button className="button button-dark" type="submit" disabled={busy}>{busy ? "Sending request…" : "Send booking request"}<span aria-hidden="true">↗</span></button>
+      <button className="button button-dark" type="submit" disabled={busy}>{busy ? t(locale, "booking.sending") : t(locale, "booking.send")}<span aria-hidden="true">↗</span></button>
     </form>
   </>;
 }

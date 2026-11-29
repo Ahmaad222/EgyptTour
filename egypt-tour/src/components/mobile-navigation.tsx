@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { t, type Locale } from "@/lib/i18n";
 
-export function MobileNavigation({ authenticated }: { authenticated: boolean }) {
+export function MobileNavigation({ authenticated, locale }: { authenticated: boolean; locale: Locale }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -19,17 +21,18 @@ export function MobileNavigation({ authenticated }: { authenticated: boolean }) 
   const close = () => setOpen(false);
   return (
     <div className="mobile-navigation">
-      <button className="menu-toggle" type="button" aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen((value) => !value)}>
+      <button className="menu-toggle" type="button" aria-label={t(locale, open ? "nav.closeMenu" : "nav.openMenu")} aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen((value) => !value)}>
         <span /><span />
       </button>
-      <nav id="mobile-menu" className={`mobile-menu${open ? " is-open" : ""}`} aria-label="Mobile navigation" inert={!open}>
-        <Link href="/tours" aria-current={pathname.startsWith("/tours") ? "page" : undefined} onClick={close}>Explore tours</Link>
-        <Link href="/guides" aria-current={pathname.startsWith("/guides") ? "page" : undefined} onClick={close}>Find guides</Link>
-        <Link href="/destinations" aria-current={pathname.startsWith("/destinations") ? "page" : undefined} onClick={close}>Destinations</Link>
-        {authenticated ? <Link href="/dashboard" onClick={close}>Your dashboard</Link> : <>
-          <Link href="/login" onClick={close}>Log in</Link>
-          <Link className="mobile-menu-cta" href="/register" onClick={close}>Join Egypt Tour <span aria-hidden="true">↗</span></Link>
+      <nav id="mobile-menu" className={`mobile-menu${open ? " is-open" : ""}`} aria-label={locale === "ar" ? "قائمة الموقع" : "Mobile navigation"} inert={!open}>
+        <Link href="/tours" aria-current={pathname.startsWith("/tours") ? "page" : undefined} onClick={close}>{t(locale, "nav.tours")}</Link>
+        <Link href="/guides" aria-current={pathname.startsWith("/guides") ? "page" : undefined} onClick={close}>{t(locale, "nav.guides")}</Link>
+        <Link href="/destinations" aria-current={pathname.startsWith("/destinations") ? "page" : undefined} onClick={close}>{t(locale, "nav.destinations")}</Link>
+        {authenticated ? <Link href="/dashboard" onClick={close}>{t(locale, "nav.dashboard")}</Link> : <>
+          <Link href="/login" onClick={close}>{t(locale, "nav.login")}</Link>
+          <Link className="mobile-menu-cta" href="/register" onClick={close}>{t(locale, "nav.join")} <span aria-hidden="true">↗</span></Link>
         </>}
+        <div className="mobile-menu-language"><span>{t(locale, "nav.language")}</span><LanguageSwitcher locale={locale} /></div>
       </nav>
     </div>
   );

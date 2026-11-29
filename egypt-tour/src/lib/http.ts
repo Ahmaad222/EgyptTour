@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 
 export function errorResponse(error: unknown) {
+  if (error instanceof Error && error.name === "PrivateStorageUnavailableError") {
+    return NextResponse.json({ error: error.message }, { status: 503 });
+  }
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2002") return NextResponse.json({ error: "A record with these details already exists." }, { status: 409 });
     if (error.code === "P2003" || error.code === "P2025") return NextResponse.json({ error: "The requested record was not found or is no longer available." }, { status: 404 });

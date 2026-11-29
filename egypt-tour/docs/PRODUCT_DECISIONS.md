@@ -13,12 +13,12 @@ This register separates approved decisions from recommendations and unresolved q
 | PD-005 | Platform revenue model includes commission from bookings. Exact rate and financial rules remain undecided. | 2026-11-28 |
 | PD-006 | Every guide should have an independent account and dashboard. | 2026-11-28 |
 | PD-007 | A redesign is allowed; the visual identity must clearly communicate Egyptian tourism. | 2026-11-28 |
+| PD-008 | English is the default language. Visitors can switch to Arabic using a persistent language selector; Arabic pages use right-to-left layout. | 2026-11-28 |
 
 ## Recommended, awaiting approval
 
 | ID | Recommendation | Why |
 |---|---|---|
-| REC-001 | Default new visitors to English, with a persistent Arabic language switch. | International travellers are the primary audience. |
 | REC-002 | Link a `GuideProfile` to a `User` account instead of creating a mutually exclusive `GUIDE` platform role. | Supports a person who is both a guide and a tourist; preserves the current role/capability model. |
 | REC-003 | Use agency-issued, expiring invitations to link a guide account to an agency-managed guide profile. | Keeps agency verification and ownership clear. |
 | REC-004 | Initially let guides view their own assigned bookings and manage availability, while agencies retain booking decisions and commercial pricing. | Adds guide self-service without silently changing current booking authority. |
@@ -29,7 +29,6 @@ This register separates approved decisions from recommendations and unresolved q
 | ID | Question | Needed before |
 |---|---|---|
 | OPEN-001 | Which Red Sea areas launch first: Hurghada, Sharm El Sheikh, Marsa Alam, or others? | Catalogue/content implementation |
-| OPEN-002 | Is English the default locale, or should locale be selected from browser preferences? | Localization implementation |
 | OPEN-003 | Can guides edit their own profile, or only request changes from the agency? | Guide dashboard permissions |
 | OPEN-004 | Can guides accept/decline assignments, or does the agency retain exclusive booking authority? | Booking workflow and RBAC |
 | OPEN-005 | Should a guide be linked to one agency only, or can a guide work with multiple agencies? | Guide-account data model |

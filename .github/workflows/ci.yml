@@ -1,0 +1,140 @@
+name: Egypt Tour CI
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/ci.yml"
+      - "egypt-tour/package.json"
+      - "egypt-tour/package-lock.json"
+      - "egypt-tour/next.config.ts"
+      - "egypt-tour/prisma/**"
+      - "egypt-tour/src/**"
+      - "egypt-tour/tests/**"
+      - "egypt-tour/scripts/**"
+      - "egypt-tour/public/**"
+      - "egypt-tour/tsconfig.json"
+      - "egypt-tour/vitest.config.ts"
+      - "egypt-tour/playwright.config.ts"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/ci.yml"
+      - "egypt-tour/package.json"
+      - "egypt-tour/package-lock.json"
+      - "egypt-tour/next.config.ts"
+      - "egypt-tour/prisma/**"
+      - "egypt-tour/src/**"
+      - "egypt-tour/tests/**"
+      - "egypt-tour/scripts/**"
+      - "egypt-tour/public/**"
+      - "egypt-tour/tsconfig.json"
+      - "egypt-tour/vitest.config.ts"
+      - "egypt-tour/playwright.config.ts"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: egypt-tour-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, typecheck, tests and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: egypt_tour_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d egypt_tour_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: egypt-tour
+    env:
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/egypt_tour_test?schema=public
+      DATABASE_URL_TEST: postgresql://ci:ci@127.0.0.1:5432/egypt_tour_test?schema=public
+      APP_ORIGIN: http://localhost:3000
+      PRIVATE_UPLOAD_DIR: /tmp/egypt-tour-private-uploads
+      SEED_ADMIN_EMAIL: admin@ci.local
+      SEED_ADMIN_PASSWORD: ci-only-not-used-2026
+      SEED_DEMO_PASSWORD: ci-preview-demo-password-2026
+      SEED_DEMO: "false"
+      RUN_PG_INTEGRATION: "true"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: egypt-tour/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Apply migrations to isolated CI database
+        run: npx prisma migrate deploy
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run TypeScript checks
+        run: npm run typecheck
+
+      - name: Run unit tests
+        run: npm test
+        env:
+          RUN_PG_INTEGRATION: "false"
+
+      - name: Run PostgreSQL integration tests
+        run: npm run test:integration
+        env:
+          RUN_PG_INTEGRATION: "true"
+
+      - name: Build production application
+        env:
+          NODE_ENV: production
+          VERCEL_ENV: preview
+          ALLOW_PREVIEW_DEMO_SEED: "true"
+          SEED_DEMO: "true"
+          SEED_DEMO_PASSWORD: ci-preview-demo-password-2026
+        run: npm run build:vercel
+
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Run end-to-end browser tests
+        run: npm run test:e2e
+
+      - name: Upload browser test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: egypt-tour-browser-test-evidence
+          path: |
+            egypt-tour/playwright-report/
+            egypt-tour/test-results/
+            egypt-tour/docs/phase-1-screenshots/
+            egypt-tour/docs/phase-3-screenshots/
+          if-no-files-found: ignore
+          retention-days: 7
