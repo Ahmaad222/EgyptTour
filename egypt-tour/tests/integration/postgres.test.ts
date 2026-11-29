@@ -3,6 +3,7 @@ import { PrismaClient, Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { getOptionalTestDatabaseUrl, INACTIVE_TEST_DATABASE_URL } from "../../scripts/test-database-safety.mjs";
 import { createBookingWithAudit } from "@/lib/booking-creation";
+import { lockBookingResourcesWith } from "@/lib/booking-locks";
 
 const testUrl = getOptionalTestDatabaseUrl();
 const enabled = process.env.RUN_PG_INTEGRATION === "true";
@@ -151,6 +152,19 @@ pgDescribe("PostgreSQL 16 integration: booking constraints", () => {
     const rows = await prisma.booking.findMany({ where: { id: { in: [first.id, second.id] } }, select: { status: true } });
     expect(rows.filter((row) => row.status === "CONFIRMED")).toHaveLength(1);
     expect(rows.filter((row) => row.status === "PENDING_AGENCY")).toHaveLength(1);
+  });
+
+  it("acquires transaction-scoped advisory locks using Prisma-compatible result types", async () => {
+    const acquired = await prisma.$transaction(async (tx) => {
+      await lockBookingResourcesWith(tx, [
+        { type: "vehicle", id: `vehicle-${marker}` },
+        { type: "guide", id: `guide-${marker}` },
+        { type: "guide", id: `guide-${marker}` },
+        { type: "driver", id: null },
+      ]);
+      return true;
+    });
+    expect(acquired).toBe(true);
   });
 
   it("rejects overlapping active transport requests for the same driver and vehicle", async () => {
