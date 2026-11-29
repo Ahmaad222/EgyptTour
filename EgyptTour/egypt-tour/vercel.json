@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "expire-booking-requests": {
+      "schedule": "*/15 * * * *",
+      "timezone": "Africa/Cairo",
+      "jitter": 15,
+      "path": "/api/cron/expire-bookings",
+      "requestMethod": "GET"
+    }
+  },
+  "buildCommand": "npm run build:vercel"
+}
