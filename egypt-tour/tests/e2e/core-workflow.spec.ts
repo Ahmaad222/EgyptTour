@@ -104,6 +104,9 @@ async function cleanup() {
   const agencyBId = agencyB?.id;
   const ownerBId = ownerB?.id;
   const staffAId = staffA?.id;
+  const agencyIds = [agencyId, agencyBId].filter((id): id is string => !!id);
+  if (agencyIds.length) await prisma.commissionEntry.deleteMany({ where: { agencyId: { in: agencyIds } } });
+  await prisma.commissionRule.deleteMany({ where: { name: { contains: marker } } });
   await Promise.all(privateFileKeys.splice(0).map((key) => deletePrivateFile(key)));
   if (agencyId) {
     const guides = await prisma.guideProfile.findMany({ where: { agencyId }, select: { id: true } });
@@ -494,8 +497,16 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await expect(page.getByRole("link", { name: new RegExp(tourName) })).toBeVisible();
     await page.getByRole("link", { name: new RegExp(tourName) }).click();
     await expect(page.getByRole("heading", { name: tourName })).toBeVisible();
+    const touristBookingLogin = await page.request.post("/api/auth/login", {
+      headers: { origin: "http://localhost:3100" },
+      data: { email: touristEmail, password: touristPassword },
+    });
+    expect(touristBookingLogin.status(), await touristBookingLogin.text()).toBe(200);
+    const touristBookingIdentity = await (await page.request.get("/api/auth/me")).json();
+    expect(touristBookingIdentity.user?.email).toBe(touristEmail);
     await page.goto(`/guides/${dbGuide.id}`);
-    const bookingForm = page.getByRole("heading", { name: "Request a journey" }).locator("..").locator("form");
+    await expect(page.getByRole("heading", { name: guideName })).toBeVisible();
+    const bookingForm = page.locator("#request-booking form");
     await bookingForm.getByLabel("Start date").fill("2031-04-10");
     await bookingForm.getByLabel("End date").fill("2031-04-11");
     await bookingForm.getByLabel("Group size").fill("2");
@@ -520,6 +531,21 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     expect((await personalBookingsAfterForeignInsert.json()).bookings.some((booking: { id: string }) => booking.id === foreignBooking.id)).toBe(false);
     await page.screenshot({ path: "test-results/booking-pending.png", fullPage: true });
 
+    const commissionRuleResponse = await adminPage.request.post("/api/admin/commissions", {
+      headers: { origin: "http://localhost:3100" },
+      data: {
+        name: `E2E tour commission ${marker}`,
+        serviceType: "TOUR",
+        providerType: "AGENCY",
+        ratePercent: 10,
+        earningTrigger: "ON_COMPLETION",
+        isActive: true,
+      },
+    });
+    expect(commissionRuleResponse.status(), await commissionRuleResponse.text()).toBe(201);
+    const commissionRule = (await commissionRuleResponse.json()).rule as { id: string; rateBps: number; isActive: boolean };
+    expect(commissionRule).toMatchObject({ rateBps: 1_000, isActive: true });
+
     await ownerPage.goto("/dashboard");
     await ownerPage.getByRole("button", { name: "Agency workspace" }).click();
     await ownerPage.getByLabel("Provider workspace").selectOption(dbAgency.id);
@@ -537,14 +563,29 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await expect(refreshedTouristBookingRow.getByText("final $275.00")).toBeVisible();
 
     const supervisedBooking = await prisma.booking.findFirstOrThrow({ where: { touristId, guideId: dbGuide.id, status: "CONFIRMED" }, select: { id: true } });
+    const commissionEntry = await prisma.commissionEntry.findUniqueOrThrow({ where: { bookingId: supervisedBooking.id } });
+    expect(commissionEntry).toMatchObject({
+      ruleId: commissionRule.id,
+      ruleNameSnapshot: `E2E tour commission ${marker}`,
+      serviceType: "TOUR",
+      providerType: "AGENCY",
+      commissionRateBps: 1_000,
+      earningTrigger: "ON_COMPLETION",
+      status: "PENDING",
+    });
+    expect(commissionEntry.grossAmount.toFixed(2)).toBe("275.00");
+    expect(commissionEntry.commissionAmount.toFixed(2)).toBe("27.50");
+    expect(commissionEntry.providerNetAmount.toFixed(2)).toBe("247.50");
     const finalAdminOverview = await adminPage.request.get("/api/admin");
     expect(finalAdminOverview.status()).toBe(200);
     expect((await finalAdminOverview.json()).bookings.some((booking: { id: string }) => booking.id === supervisedBooking.id)).toBe(true);
     expect((await adminPage.request.patch(`/api/bookings/${supervisedBooking.id}`, { headers: { origin: "http://localhost:3100" }, data: { action: "cancel", reason: "E2E Super Admin intervention" } })).status()).toBe(200);
     await expect.poll(async () => (await prisma.booking.findUnique({ where: { id: supervisedBooking.id } }))?.status).toBe("CANCELLED");
+    expect((await prisma.commissionEntry.findUniqueOrThrow({ where: { bookingId: supervisedBooking.id } })).status).toBe("VOID");
 
     await page.goto(`/guides/${dbGuide.id}`);
-    const cancelForm = page.getByRole("heading", { name: "Request a journey" }).locator("..").locator("form");
+    await expect(page.getByRole("heading", { name: guideName })).toBeVisible();
+    const cancelForm = page.locator("#request-booking form");
     await cancelForm.getByLabel("Start date").fill("2031-05-10");
     await cancelForm.getByLabel("End date").fill("2031-05-11");
     await cancelForm.getByLabel("Group size").fill("1");
