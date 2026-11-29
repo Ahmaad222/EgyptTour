@@ -28,7 +28,17 @@ async function main() {
   const shouldSeedDemo = process.env.SEED_DEMO === "true" && (!isProd || allowPreviewDemo);
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing && existing.platformRole !== PlatformRole.SUPER_ADMIN) throw new Error(`${email} already belongs to a normal user. Seed will not promote that account.`);
-  if (!existing) await prisma.user.create({ data: { email, name: "Platform Admin", platformRole: PlatformRole.SUPER_ADMIN, passwordHash: await bcrypt.hash(password, 12), emailVerifiedAt: new Date() } });
+  const adminPasswordHash = await bcrypt.hash(password, 12);
+  if (existing) {
+    await prisma.user.update({
+      where: { id: existing.id },
+      data: { name: "Platform Admin", passwordHash: adminPasswordHash, emailVerifiedAt: existing.emailVerifiedAt ?? new Date(), isActive: true },
+    });
+  } else {
+    await prisma.user.create({
+      data: { email, name: "Platform Admin", platformRole: PlatformRole.SUPER_ADMIN, passwordHash: adminPasswordHash, emailVerifiedAt: new Date() },
+    });
+  }
   // Remove the retired combined record; Dendera and Abydos now have separate brochures.
   await prisma.destination.deleteMany({ where: { slug: "dendera-abydos" } });
   for (const d of DESTINATIONS) {
@@ -57,14 +67,20 @@ async function main() {
   for (const a of agencies) {
     const agency = await prisma.agency.upsert({ where: { slug: a.slug }, update: {}, create: { ...a, phone: "+20 100 000 0000", address: `${a.city}, Egypt`, licenseNumber: `LIC-${a.slug.toUpperCase().replace(/-/g, "").slice(0,6)}`, approvedAt: a.status === "APPROVED" ? new Date() : null } });
     ids[a.slug]=agency.id;
-    const owner=await prisma.user.upsert({where:{email:a.email},update:{},create:{email:a.email,name:`${a.name} owner`,passwordHash:demoHash,emailVerifiedAt:new Date()}});
+    const owner=await prisma.user.upsert({where:{email:a.email},update:{passwordHash:demoHash,emailVerifiedAt:new Date(),isActive:true},create:{email:a.email,name:`${a.name} owner`,passwordHash:demoHash,emailVerifiedAt:new Date()}});
     await prisma.agencyMember.upsert({where:{userId_agencyId:{userId:owner.id,agencyId:agency.id}},update:{},create:{userId:owner.id,agencyId:agency.id,role:AgencyMemberRole.OWNER}});
   }
-  const staff=await prisma.user.upsert({where:{email:"staff@nilehorizon.local"},update:{},create:{email:"staff@nilehorizon.local",name:"Nile Horizon staff",passwordHash:demoHash,emailVerifiedAt:new Date()}});
+  const staff=await prisma.user.upsert({where:{email:"staff@nilehorizon.local"},update:{passwordHash:demoHash,emailVerifiedAt:new Date(),isActive:true},create:{email:"staff@nilehorizon.local",name:"Nile Horizon staff",passwordHash:demoHash,emailVerifiedAt:new Date()}});
   await prisma.agencyMember.upsert({where:{userId_agencyId:{userId:staff.id,agencyId:ids["nile-horizon-tours"]}},update:{},create:{userId:staff.id,agencyId:ids["nile-horizon-tours"],role:AgencyMemberRole.STAFF}});
+  const guideDemoUser = await prisma.user.upsert({
+    where: { email: "guide.demo@egypt-tour-preview.local" },
+    update: { name: "Mariam Hassan", passwordHash: demoHash, emailVerifiedAt: new Date(), isActive: true },
+    create: { email: "guide.demo@egypt-tour-preview.local", name: "Mariam Hassan", passwordHash: demoHash, emailVerifiedAt: new Date() },
+  });
   for (const g of guides) {
     const agencyId=ids[g.agency]; let guide=await prisma.guideProfile.findFirst({where:{agencyId,name:g.name}});
-    if(!guide) guide=await prisma.guideProfile.create({data:{agencyId,name:g.name,bio:g.bio,yearsExperience:g.years,languages:g.languages,cities:g.cities,pricePerDay:g.price,currency:"USD",status:GuideStatus.APPROVED}});
+    if(!guide) guide=await prisma.guideProfile.create({data:{agencyId,userId:g.name === "Mariam Hassan" ? guideDemoUser.id : undefined,name:g.name,bio:g.bio,yearsExperience:g.years,languages:g.languages,cities:g.cities,pricePerDay:g.price,currency:"USD",status:GuideStatus.APPROVED}});
+    else if (g.name === "Mariam Hassan") guide = await prisma.guideProfile.update({where:{id:guide.id},data:{userId:guideDemoUser.id,status:GuideStatus.APPROVED}});
     await prisma.guideWorkingDay.createMany({data:[0,1,2,3,4,5,6].map(weekday=>({guideId:guide!.id,weekday})),skipDuplicates:true});
   }
   for (const t of TOURS) {
@@ -99,6 +115,6 @@ async function main() {
       });
     }
   }
-  await prisma.user.upsert({where:{email:"emma@tourist.local"},update:{},create:{email:"emma@tourist.local",name:"Emma Clarke",nationality:"United Kingdom",passwordHash:demoHash,emailVerifiedAt:new Date()}});
+  await prisma.user.upsert({where:{email:"emma@tourist.local"},update:{passwordHash:demoHash,emailVerifiedAt:new Date(),isActive:true},create:{email:"emma@tourist.local",name:"Emma Clarke",nationality:"United Kingdom",passwordHash:demoHash,emailVerifiedAt:new Date()}});
 }
 main().then(()=>console.log("Seed finished.")).catch((e)=>{console.error(e);process.exit(1);}).finally(()=>prisma.$disconnect());
