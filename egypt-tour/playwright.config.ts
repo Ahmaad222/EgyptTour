@@ -12,6 +12,8 @@ export default defineConfig({
   outputDir: "test-results",
   use: {
     baseURL: "http://localhost:3100",
+    actionTimeout: 10_000,
+    navigationTimeout: 20_000,
     // Auth links contain one-time tokens in their query string; keep request URLs and bodies out of traces.
     trace: "off",
     screenshot: "only-on-failure",

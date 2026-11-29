@@ -18,9 +18,14 @@ The product should communicate the depth of Egyptian heritage and the quality of
 | Secondary audience | Domestic travellers and people already in Egypt |
 | Initial geographic scope | Cairo & Giza, Luxor, Aswan and the Red Sea |
 | Initial languages | English and Arabic |
-| Booking model | Booking request reviewed by the agency; do not switch to instant booking in the first delivery |
+| Booking model | Private-tour checkout requires full payment; the provider then has 24 hours to accept or reject |
 | Revenue model | Platform earns commission from bookings |
+| Provider model | Independent guides and tourism agencies can both publish and manage services |
 | Guide experience | Every guide should have an independent account and their own dashboard |
+| Tour inventory | Private tours and private Nile cruises only; no shared tours |
+| Tour pricing | Providers choose per-person or per-group pricing |
+| Provider response | 24 hours after successful payment |
+| Refund trigger | Provider rejection or no response within 24 hours initiates a full refund |
 | Brand / UI | Redesign is allowed; the identity must clearly express Egyptian tourism |
 
 ## 3. Audience and personas
@@ -140,14 +145,30 @@ A person may have more than one capability (for example, a guide may also book a
 5. Inspect payment, commission and payout records when available.
 6. Review the audit log for sensitive actions.
 
-## 8. Booking policy for the first release
+## 8. Booking policy
 
-- Keep the existing request-first workflow.
-- A booking request is reviewed by the agency; it is not instantly confirmed.
-- The agency remains the decision-maker for confirming/rejecting a request unless a later product decision changes this.
-- Existing prototype constraints (one required guide, optional same-agency tour, inclusive full-day dates, availability checks and final agency price before confirmation) remain in force until separately redesigned and approved.
-- Do not introduce online payment, deposits, refunds or automated payout behaviour until the payment policy and provider are approved.
-- The future booking state model must be documented before migration; avoid adding states ad hoc.
+- All listed tours and Nile cruises are private experiences for one traveller party; shared-seat inventory is not supported.
+- Standard booking requires full payment at checkout.
+- Payment success creates a PAID_PENDING_PROVIDER booking; it does not by itself mean the experience is confirmed.
+- The provider has 24 hours from successful payment to accept or reject.
+- Acceptance moves the booking to CONFIRMED.
+- Rejection or timeout initiates a full refund.
+- Per-person pricing is multiplied by party size; per-group pricing is charged once for the private party, subject to maximum capacity.
+- The booking must preserve an immutable price, currency, provider, assigned guide and pricing-model snapshot.
+- Custom multi-day requests remain quote-first: the tourist compares provider offers, selects one, then proceeds to full payment.
+- The current prototype request-first flow is transitional and must not be represented as the final approved booking experience.
+- The future booking state model must be implemented with transactional availability rechecks, idempotent payment handling and auditable transitions.
+
+## 8A. Marketplace service categories
+
+The reference marketplace includes Guides, Tours, Cars and Transfers. Egypt Tour will support the following product families:
+
+- **Guides:** independent guide profiles and agency-managed guide teams.
+- **Private Tours:** private day tours and multi-day experiences, including private Nile cruises.
+- **Cars:** private car tours with driver-only, driver-and-guide, or driving-guide service configurations where legally and operationally supported.
+- **Transfers:** private airport and point-to-point transfers with pickup/drop-off, date/time, passenger count, luggage and vehicle-class details.
+
+Cars and Transfers are implemented as dedicated service models rather than being forced into the Tour table. The current feature branch supports driver-only, driver-and-guide, and guide-as-driver services; vehicle class/capacity; airport, hotel, city and intercity service types; and private booking requests with pickup/drop-off and optional flight details. Public availability is gated by provider, driver/guide, vehicle and service approval. Payment collection, the 24-hour paid-booking response SLA, refunds and payouts remain in the financial/booking phases.
 
 ## 9. Revenue model
 
@@ -156,6 +177,10 @@ A person may have more than one capability (for example, a guide may also book a
 - Commission rates must be configurable by the platform, not hardcoded in booking calculations.
 - Each booking/transaction must preserve a financial snapshot so later commission-rule changes do not rewrite historical records.
 - The financial module should eventually include a ledger for booking value, platform commission, agency net amount, adjustments, refunds and payouts.
+- **Commission foundation implemented on the feature branch:** Super Admin can configure inactive-by-default percentage rules for tour/guide and transport bookings, optionally scoped by provider type. A booking-level snapshot is created when the provider confirms, and the configured trigger determines whether commission is earned immediately or after completion.
+- The current snapshot calculation base is the final agreed booking price; taxes and separate platform fees are not yet itemized. This is not a final commercial approval.
+- Cancellation voids an unearned commission and flags an earned commission for reversal review. Refunds, payment collection, settlement and payouts are not implemented.
+- Custom-trip quotes snapshot the active tour commission as a provider-only estimate; accepted quotes still require checkout and booking conversion before entering the earned commission ledger.
 
 ## 10. Brand and experience direction
 

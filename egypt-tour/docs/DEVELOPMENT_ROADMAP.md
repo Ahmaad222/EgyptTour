@@ -4,6 +4,9 @@
 **Planning baseline:** 2026-11-28.  
 **Execution rule:** Every phase has an explicit acceptance gate. Do not start high-risk schema or payment work before the relevant product rules are approved.
 
+> **Current deployed baseline (2026-11-29):** The current source of truth for the active `feat/email-verification-custom-trips` branch and Vercel Preview is [PHASE_0_DEPLOYED_BASELINE_AUDIT.md](PHASE_0_DEPLOYED_BASELINE_AUDIT.md). Older Phase 0 and implementation-status documents are retained as historical records for earlier v2.1/v2.2 snapshots; use the deployed-baseline audit for EgyptTour 2.0 execution.
+
+
 ## Delivery principles
 
 1. Evolve the supplied v2.4.1 codebase; do not rewrite without evidence.
@@ -121,82 +124,128 @@
 
 ## Phase 5 — Marketplace & Content Management
 
-**Estimated duration:** 3 weeks.
+**Status:** In progress on `feat/email-verification-custom-trips`.  
+**Reference benchmark:** [GoWithGuide Egypt Guides](https://gowithguide.com/egypt/guides), its guide profiles, private-tour search, service categories and booking discovery patterns. Egypt Tour uses its own brand, copy, content and implementation.
 
-### Tasks
+### Delivered in this workstream
 
-- Create a region/destination taxonomy for Cairo & Giza, Luxor, Aswan and Red Sea.
-- Add approved Red Sea launch areas after product confirmation.
-- Review and map current Upper Egypt and Nile cruise entries without destructive data changes.
-- Add bilingual destination content and media metadata.
-- Improve tour detail structure: itinerary, inclusions/exclusions, duration, meeting point, capacity/availability notes, accessibility, policies and price basis.
-- Improve guide profiles and filters by region, language and experience.
+- Added region-aware destination catalogue records for Greater Cairo, Upper Egypt, Nubia/Southern Nile, Nile Valley, Mediterranean Coast, Red Sea, Fayoum Oasis, Western Desert and South Sinai.
+- Added English/Arabic destination translation records and persistent locale switching.
+- Added destination CMS create, edit, publish and unpublish APIs with audit events and a protected Admin CMS page.
+- Added private-tour pricing model, party-size limit, category, meeting point, included/excluded items and cancellation policy fields.
+- Added private-only tour search filters for destination, category, duration, guide language, party size, price model, price range and sorting.
+- Added guide discovery filters for destination, language, date availability, experience and daily guide fee.
+- Improved tour detail pages with private-only messaging, price basis, capacity, itinerary, inclusions/exclusions and cancellation information.
+- Added tour catalogue moderation controls to the Super Admin dashboard.
+
+### Remaining tasks
+
+- Complete and review Arabic copy for all destination brochure sections, not only names and descriptions.
+- Add tour translations, media gallery management and full guide profile media/specialization fields.
 - Add SEO metadata, structured data, sitemap and image optimisation.
-- Move editorial brochure content toward a CMS-managed model.
+- Improve editorial destination brochure management so highlights, travel tips and best-time guidance are fully CMS-driven.
+- Add provider type labels and independent guide profile support as Phase 6 is implemented.
+- Prepare Cars and Transfers as dedicated private service categories, not shared tour inventory.
 
 ### Acceptance gate
 
-- All initial regions have complete, reviewed bilingual content.
-- Public listings expose only approved agencies/guides and active tours.
+- All launch regions have reviewed English and Arabic content.
+- Public listings expose only approved providers and active private tours.
 - Search/filter URLs are shareable and validated.
+- Admin can create, edit, publish and unpublish destination content without code changes.
 - Seed/demo prices and records are clearly distinguished from real supplier inventory.
+- Private group and per-person price bases are visible and unambiguous.
+- No shared tour or shared Nile cruise can be published.
 
 ## Phase 6 — Agency Workspace & Independent Guide Portal
 
+**Status:** In progress on `feat/email-verification-custom-trips`.  
 **Estimated duration:** 3–4 weeks.
 
-### Tasks
+### Delivered in the current workstream
 
-- Add the guide account association model through a reviewed Prisma migration.
-- Preserve multi-capability users; avoid a mutually exclusive role design.
-- Add secure agency invitation and guide account activation.
-- Create a dedicated Guide Dashboard and role-aware navigation.
-- Allow guides to view their own profile, schedule and assigned booking information.
-- Implement only approved guide editing permissions; retain agency control over commercial terms and booking decisions unless changed by product approval.
-- Refactor the existing large dashboard into role-specific modules.
-- Add agency team permissions and audit events for sensitive changes.
+- Added a `ProviderType` model that distinguishes agencies from independent guide providers.
+- Added guide-profile ownership links to user accounts while allowing one user to be linked to multiple guide profiles.
+- Added independent guide registration with professional details, working days, pending provider review and email OTP verification.
+- Added a private Guide area showing only the signed-in guide’s linked profiles, availability and assigned bookings.
+- Allowed linked guides to update permitted profile details and their own availability; agency-managed guide fees remain controlled by the agency.
+- Added expiring, single-use agency invitations for existing verified guide accounts, with email delivery, ownership checks and audit events.
+- Added provider-type labels and review actions to the Super Admin workspace.
+- Added a transport-provider type and independent driver registration with email OTP verification.
+- Added driver profiles, vehicle records and private transport listings for airport, hotel, city and intercity transfers.
+- Added driver-only, driver-and-guide and guide-as-driver service modes, with vehicle capacity and per-trip/per-hour/per-day pricing.
+- Added optional guide-owned private cars to guide registration and the existing guide booking form; the tourist can choose guide-only or guide-with-car.
+- Added the public Cars & Transfers catalogue, service detail pages, filters and private ride request form.
+- Added transport booking requests with pickup/drop-off, pickup/end time, passenger/luggage counts and optional flight details.
+- Added server-side vehicle/driver/guide overlap checks across tour bookings and transport requests.
+- Added driver invitation, acceptance and revocation flows for agency-managed drivers, plus a dedicated linked Driver workspace.
+- Added driver working-day/blocked-date and vehicle blocked-date calendars, including self-service controls for linked drivers.
+- Added private driver licence and vehicle document uploads and provider/admin review surfaces.
+- Added provider dashboard management for drivers, vehicles and transport listings, plus admin approval for driver, vehicle and service records.
+- Added transport request review/confirm/reject/cancel actions and included transport requests in tourist, guide, driver, provider and admin workspaces.
+
+### Remaining tasks
+
+- Add direct API and browser E2E coverage for guide/driver registration, invitation acceptance, cross-account isolation and provider permission boundaries.
+- Add geographic route/service-area validation and confirm launch requirements for child seats, accessibility and vehicle document types.
+- Add driver and vehicle time-slot calendars if launch providers need finer availability than working days and blocked dates.
+- Refactor the large dashboard into smaller role-specific modules and complete a security review.
 
 ### Acceptance gate
 
-- A guide can access only the linked guide profile and permitted assigned bookings.
+- A guide can access only linked guide profiles and permitted assigned booking information.
 - A guide cannot read or mutate another guide's or another agency's records.
 - A user may also act as a tourist without losing either capability.
 - Agency and Super Admin permissions continue to work.
-- All guide/agency permission checks are covered by direct API tests and E2E tests.
+- All guide, driver, vehicle and agency permission checks are covered by direct API tests and E2E tests. **Not yet accepted:** transport-specific API/E2E coverage and full security review remain outstanding.
 
 ## Phase 7 — Booking & Availability Engine
 
+**Status:** Booking/availability foundation implemented; paid checkout and refunds remain blocked on Phase 8 provider and financial decisions.  
 **Estimated duration:** 3–4 weeks.
 
-### Tasks
+### Implemented in the current workstream
 
-- Preserve request-first booking as the initial model.
-- Document the full booking state machine and transition permissions.
-- Improve availability calendar and booking date selection.
-- Decide whether capacity and time slots are needed for launch; do not infer from current whole-day guide availability.
-- Keep server-side price calculation and immutable price snapshots.
-- Add request expiry/agency response SLAs if approved.
-- Improve cancellation, reschedule and booking confirmation documents.
-- Ensure guide dashboard shows only the relevant assigned bookings.
-- Maintain transactional availability rechecks and database-level concurrency protection.
+- Added private tour and transport booking requests with server-side pricing snapshots and provider review actions.
+- Added the 24-hour provider response deadline for guide and transport requests.
+- Added automatic expiry of unanswered requests, notification records and an authenticated scheduled endpoint at `/api/cron/expire-bookings`; the Vercel schedule runs every 15 minutes once `CRON_SECRET` is configured.
+- Added guide, driver and vehicle availability rechecks inside serializable booking transactions.
+- Added cross-table advisory locks and PostgreSQL exclusion constraints for active guide, driver and vehicle reservations.
+- Added PostgreSQL integration coverage for overlapping active transport reservations.
+
+### Remaining tasks
+
+- Implement full payment at checkout before provider review, as already approved; no payment gateway or payment capture is connected yet.
+- Connect the 24-hour rejection/timeout transitions to full refunds after payment integration exists.
+- Convert accepted custom-trip offers into the same paid checkout flow.
+- Confirm cancellation/reschedule rules after provider acceptance and implement the resulting financial adjustments.
+- Add API/browser E2E tests for concurrent cross-table bookings, capacity, permissions and all state transitions.
 
 ### Acceptance gate
 
 - Every booking transition is authorized and auditable.
 - No guide/date or capacity conflict can be confirmed under concurrent requests.
-- The tourist, agency, guide and admin views show consistent booking state.
+- The tourist, agency, guide, driver and admin views show consistent booking state.
 - Pricing shown to the user matches the persisted booking snapshot.
 
 ## Phase 8 — Commission, Payments & Financial Ledger
 
+**Status:** Commission foundation implemented on `feat/email-verification-custom-trips`; payment collection and settlement remain blocked on owner decisions and payment-provider selection.  
 **Estimated duration:** 3–4 weeks after business rules and provider selection.
+
+### Delivered on the current feature branch
+- Added configurable, inactive-by-default commission rules for tour/guide bookings and transport bookings, with provider-type overrides.
+- Added immutable commission snapshots and a booking-level ledger containing gross price, commission rate/amount, provider net, currency, rule snapshot and earning trigger.
+- Added Super Admin rule management and ledger reporting, plus exact decimal calculation and unit tests.
+- Added configurable earning triggers (provider confirmation or trip completion) and conservative cancellation states (void pending commission; flag earned commission for reversal review).
+- No payment collection, refund execution or payout movement is enabled.
 
 ### Tasks
 
-- Approve commission rate, base, earning trigger, reversal rules and agency settlement policy.
-- Design a configurable commission rule model and immutable ledger entries.
+- Obtain owner approval for the commission rate, calculation base (including tax/fee treatment), earning trigger, cancellation/reversal policy and agency settlement policy.
+- Review and extend the implemented configurable commission rules and immutable ledger entries against the approved commercial terms.
 - Select a payment provider that supports the operating legal entity, target cards/wallets, settlement currency and Egypt requirements.
-- Define full/partial payment, payment deadline, failed-payment and refund flows.
+- Implement full-payment, payment failure, provider rejection/timeout and full-refund flows.
 - Add signed/idempotent payment webhooks and reconciliation.
 - Add agency balances, statements and payout records.
 - Preserve currency and exchange-rate snapshots for each financial event if multiple currencies are approved.
@@ -204,6 +253,7 @@
 ### Acceptance gate
 
 - Commission calculations are deterministic and independently tested.
+- No rule is activated until the owner approves its percentage, scope, calculation base and earning trigger.
 - Payment events are idempotent and signature-verified.
 - Refunds and cancellations produce correct ledger adjustments.
 - No sensitive card data is stored by Egypt Tour.
@@ -276,6 +326,7 @@ The phases are sequential where dependencies require it, but content preparation
 
 ## Current execution position
 
-- **Completed:** Phase 0 — baseline audit, product decisions capture, requirements, roadmap and environment-template/README handoff fixes.
-- **Next:** Phase 1 — establish Git baseline, install locked dependencies and run the full existing test/build matrix.
-- **Not started:** database migrations for guide accounts, locale routing, redesigned UI, payment/commission code or production infrastructure changes.
+- **Completed:** Phase 0 — baseline audit and product documentation.
+- **In progress:** Phase 5 marketplace catalogue, localized destinations, private tour metadata/search and destination Admin CMS on the existing GitHub feature branch.
+- **Pending:** GitHub Actions and Vercel preview verification for the Phase 5 commits.
+- **Not started:** independent provider account migration, full direct-booking state machine, real payment gateway, provider settlement, Cars/Transfers booking operations and production launch.

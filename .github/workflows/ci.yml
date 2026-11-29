@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: egypt-tour
+    env:
+      DATABASE_URL: postgresql://egypt:egypt_test_pw@localhost:5432/egypt_tour_ci?schema=public
+      DATABASE_URL_TEST: postgresql://egypt:egypt_test_pw@localhost:5432/egypt_tour_test?schema=public
+      APP_ORIGIN: http://localhost:3000
+      AUTH_TOKEN_PEPPER: ci-only-not-a-production-secret
+      RUN_PG_INTEGRATION: "false"
+      SEED_ADMIN_EMAIL: admin@example.test
+      SEED_ADMIN_PASSWORD: CI-Only-Password-12345!
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: egypt
+          POSTGRES_PASSWORD: egypt_test_pw
+          POSTGRES_DB: egypt_tour_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U egypt -d egypt_tour_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: egypt-tour/package-lock.json
+      - run: npm ci
+      - name: Create isolated integration test database
+        run: createdb -h localhost -p 5432 -U egypt egypt_tour_test
+        env:
+          PGPASSWORD: egypt_test_pw
+      - name: Validate Prisma schema
+        run: npx prisma validate
+      - name: Apply application database migrations
+        run: npx prisma migrate deploy
+      - name: Apply isolated integration database migrations
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://egypt:egypt_test_pw@localhost:5432/egypt_tour_test?schema=public
+      - name: Generate Prisma Client
+        run: npx prisma generate
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: PostgreSQL integration tests
+        run: npm run test:integration
+        env:
+          RUN_PG_INTEGRATION: "true"
+      - name: Production build command
+        run: npm run build:vercel
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser end-to-end tests
+        run: npm run test:e2e
+      - name: Upload browser failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-diagnostics
+          path: |
+            egypt-tour/test-results/
+            egypt-tour/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Package complete source archive
+        if: always()
+        run: git -C .. archive --format=zip --output=EgyptTour-source.zip HEAD
+      - name: Upload complete source archive
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: EgyptTour-source
+          path: EgyptTour-source.zip
+          if-no-files-found: error
+          retention-days: 7

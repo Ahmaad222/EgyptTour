@@ -16,7 +16,7 @@ function isolatedE2EProcess() {
 }
 
 function trustedOrigin(): string {
-  const configured = process.env.APP_ORIGIN;
+  const configured = process.env.APP_ORIGIN || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined);
   if (!configured && process.env.NODE_ENV === "production") throw new Error("Forbidden");
   const candidate = configured || "http://localhost:3000";
   let url: URL;

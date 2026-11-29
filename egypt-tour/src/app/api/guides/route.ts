@@ -7,8 +7,34 @@ import { assertSameOrigin } from "@/lib/security";
 const publicSelect = { id: true, name: true, bio: true, yearsExperience: true, languages: true, cities: true, pricePerDay: true, currency: true, status: true, agency: { select: { id: true, name: true, city: true, status: true } } } as const;
 export async function GET(request: Request) {
   try {
-    const url = new URL(request.url); const city = url.searchParams.get("city"); const language = url.searchParams.get("language");
-    const guides = await prisma.guideProfile.findMany({ where: { status: "APPROVED", agency: { status: "APPROVED" }, ...(city ? { cities: { has: city } } : {}), ...(language ? { languages: { has: language } } : {}) }, select: publicSelect, orderBy: [{ agency: { name: "asc" } }, { name: "asc" }] });
+    const params = new URL(request.url).searchParams;
+    const city = params.get("city");
+    const language = params.get("language");
+    const dateValue = params.get("date");
+    const minExperience = Number(params.get("minExperience") || 0);
+    const maxDailyPrice = Number(params.get("maxDailyPrice") || 0);
+    const sort = params.get("sort") || "recommended";
+    const date = dateValue && /^\d{4}-\d{2}-\d{2}$/.test(dateValue) ? new Date(`${dateValue}T00:00:00.000Z`) : null;
+    const where = {
+      status: "APPROVED" as const,
+      agency: { status: "APPROVED" as const },
+      ...(city ? { cities: { has: city } } : {}),
+      ...(language ? { languages: { has: language } } : {}),
+      ...(minExperience > 0 ? { yearsExperience: { gte: minExperience } } : {}),
+      ...(maxDailyPrice > 0 ? { pricePerDay: { lte: maxDailyPrice } } : {}),
+      ...(date ? {
+        workingDays: { some: { weekday: date.getUTCDay() } },
+        blockedDates: { none: { date } },
+      } : {}),
+    };
+    const orderBy = sort === "experience"
+      ? [{ yearsExperience: "desc" as const }, { name: "asc" as const }]
+      : sort === "price-low"
+        ? [{ pricePerDay: "asc" as const }, { name: "asc" as const }]
+        : sort === "price-high"
+          ? [{ pricePerDay: "desc" as const }, { name: "asc" as const }]
+          : [{ name: "asc" as const }];
+    const guides = await prisma.guideProfile.findMany({ where, select: publicSelect, orderBy });
     return NextResponse.json({ guides });
   } catch (error) { return errorResponse(error); }
 }

@@ -32,10 +32,10 @@ async function takeEmailPreview(kind: "Verify" | "Password reset", email: string
   let result = "";
   await expect.poll(async () => {
     try {
-      const entries = JSON.parse(await readFile(emailPreviewFile, "utf8")) as Array<{ kind: string; email: string; url: string }>;
+      const entries = JSON.parse(await readFile(emailPreviewFile, "utf8")) as Array<{ kind: string; email: string; code: string }>;
       const index = entries.findLastIndex((entry) => entry.kind === kind && entry.email === email);
       if (index < 0) return "";
-      result = entries[index].url;
+      result = entries[index].code;
       entries.splice(index, 1);
       await writeFile(emailPreviewFile, JSON.stringify(entries), { mode: 0o600 });
       return result;
@@ -44,32 +44,25 @@ async function takeEmailPreview(kind: "Verify" | "Password reset", email: string
   return result;
 }
 
-async function takeVerificationUrl(email: string) { return takeEmailPreview("Verify", email); }
-async function takePasswordResetUrl(email: string) { return takeEmailPreview("Password reset", email); }
+async function takeVerificationCode(email: string) { return takeEmailPreview("Verify", email); }
+async function takePasswordResetCode(email: string) { return takeEmailPreview("Password reset", email); }
 
-async function openLocalAuthPreview(page: Page, link: string) {
-  const url = new URL(link);
-  expect(url.origin).toBe("http://localhost:3100");
-  try {
-    await page.goto(`${url.pathname}${url.search}`);
-  } catch {
-    throw new Error("The local authentication preview page could not be opened.");
-  }
+async function verifyCode(page: Page, email: string, code: string, expectedStatus: number) {
+  const response = await page.request.post("/api/auth/verify", {
+    headers: { origin: "http://localhost:3100" },
+    data: { email, code },
+  });
+  expect(response.status(), `email verification for ${email}`).toBe(expectedStatus);
 }
 
 async function verifyFromDevelopmentEmail(page: Page, email: string) {
-  const link = await takeVerificationUrl(email);
-  const token = new URL(link).searchParams.get("token");
-  expect(token).toBeTruthy();
-  const response = await page.request.post("/api/auth/verify", { headers: { origin: "http://localhost:3100" }, data: { token } });
+  const code = await takeVerificationCode(email);
+  const response = await page.request.post("/api/auth/verify", {
+    headers: { origin: "http://localhost:3100" },
+    data: { email, code },
+  });
   expect(response.status(), `email verification for ${email}`).toBe(200);
-  await page.reload();
-}
-
-async function verifyTokenFromUrl(page: Page, link: string, expectedStatus: number) {
-  const token = new URL(link).searchParams.get("token");
-  const response = await page.request.post("/api/auth/verify", { headers: { origin: "http://localhost:3100" }, data: { token } });
-  expect(response.status()).toBe(expectedStatus);
+  await page.goto("/dashboard");
 }
 
 async function watchErrors(page: Page) {
@@ -111,6 +104,9 @@ async function cleanup() {
   const agencyBId = agencyB?.id;
   const ownerBId = ownerB?.id;
   const staffAId = staffA?.id;
+  const agencyIds = [agencyId, agencyBId].filter((id): id is string => !!id);
+  if (agencyIds.length) await prisma.commissionEntry.deleteMany({ where: { agencyId: { in: agencyIds } } });
+  await prisma.commissionRule.deleteMany({ where: { name: { contains: marker } } });
   await Promise.all(privateFileKeys.splice(0).map((key) => deletePrivateFile(key)));
   if (agencyId) {
     const guides = await prisma.guideProfile.findMany({ where: { agencyId }, select: { id: true } });
@@ -143,7 +139,7 @@ async function cleanup() {
 test.afterAll(async () => { await cleanup(); await prisma.$disconnect(); });
 
 test("tourist and agency registration through confirmed and cancelled bookings", async ({ browser }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const page = await browser.newPage();
   await watchErrors(page);
   const mainFramePaths: string[] = [];
@@ -184,15 +180,22 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     const touristRegistration = page.waitForResponse((response) => response.url().includes("/api/auth/register"), { timeout: 30_000 });
     await page.getByRole("button", { name: "Create account" }).click();
     expect((await touristRegistration).status()).toBe(201);
-    await expect(page).toHaveURL(/\/dashboard$/);
-    const oldVerifyLink = await takeVerificationUrl(touristEmail);
+    await expect(page).toHaveURL((url) => url.pathname === "/verify" && url.searchParams.get("email") === touristEmail);
+    const oldVerifyCode = await takeVerificationCode(touristEmail);
     const resend = await page.request.post("/api/auth/verification-resend", { headers: { origin: "http://localhost:3100" }, data: { email: touristEmail } });
     expect(resend.status(), await resend.text()).toBe(200);
-    const newVerifyLink = await takeVerificationUrl(touristEmail);
-    await verifyTokenFromUrl(page, oldVerifyLink, 400);
-    await verifyTokenFromUrl(page, newVerifyLink, 200);
+    let newVerifyCode = await takeVerificationCode(touristEmail);
+    for (let attempt = 0; newVerifyCode === oldVerifyCode && attempt < 2; attempt += 1) {
+      const anotherResend = await page.request.post("/api/auth/verification-resend", { headers: { origin: "http://localhost:3100" }, data: { email: touristEmail } });
+      expect(anotherResend.status(), await anotherResend.text()).toBe(200);
+      newVerifyCode = await takeVerificationCode(touristEmail);
+    }
+    expect(newVerifyCode).not.toBe(oldVerifyCode);
+    await verifyCode(page, touristEmail, oldVerifyCode, 400);
+    await verifyCode(page, touristEmail, newVerifyCode, 200);
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { name: /Welcome, E2E/ })).toBeVisible();
+    console.info("[E2E checkpoint] tourist registration and OTP verification complete");
     await expect(page.getByText("Verify your email before creating bookings or changing agency data.")).toHaveCount(0);
     await page.screenshot({ path: "test-results/tourist-dashboard.png", fullPage: true });
     const touristId = (await prisma.user.findFirstOrThrow({ where: { email: touristEmail }, select: { id: true } })).id;
@@ -208,31 +211,57 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await ownerPage.getByLabel("Address").fill("Cairo, Egypt");
     await ownerPage.getByLabel("License number").fill(`E2E-${marker}`);
     await ownerPage.getByRole("button", { name: /Register agency/ }).click();
-    await expect(ownerPage).toHaveURL(/\/dashboard$/);
+    await expect(ownerPage).toHaveURL((url) => url.pathname === "/dashboard");
     await verifyFromDevelopmentEmail(ownerPage, ownerEmail);
     await ownerPage.goto("/dashboard");
     await expect(ownerPage.getByText("Verify your email before creating bookings or changing agency data.")).toHaveCount(0);
     await expect(ownerPage.getByRole("heading", { name: agencyName })).toBeVisible();
+    console.info("[E2E checkpoint] agency registration and OTP verification complete");
     await ownerPage.screenshot({ path: "test-results/agency-dashboard.png", fullPage: true });
+    console.info("[E2E checkpoint] agency dashboard screenshot complete");
 
+    console.info("[E2E checkpoint] starting guide creation");
     const guideForm = ownerPage.getByRole("heading", { name: "Add a guide" }).locator("..").locator("form");
     await guideForm.getByLabel("Name").fill(guideName);
+    console.info("[E2E checkpoint] guide name filled");
     await guideForm.getByLabel("Bio").fill("A local Egypt guide for browser workflow verification.");
+    console.info("[E2E checkpoint] guide bio filled");
     await guideForm.getByLabel("Experience years").fill("8");
+    console.info("[E2E checkpoint] guide experience filled");
     await guideForm.getByLabel("Languages, comma separated").fill("English, Arabic");
+    console.info("[E2E checkpoint] guide languages filled");
     await guideForm.getByLabel("Cities, comma separated").fill("Cairo & Giza");
+    console.info("[E2E checkpoint] guide cities filled");
     await guideForm.getByLabel("Daily price USD").fill("100");
+    console.info("[E2E checkpoint] guide price filled");
     await guideForm.getByRole("button", { name: "Add guide" }).click();
-    await expect(ownerPage.getByText(guideName)).toBeVisible();
+    console.info("[E2E checkpoint] guide submit complete");
+    await expect(ownerPage.getByRole("heading", { name: new RegExp(guideName) })).toBeVisible();
 
-    const tourForm = ownerPage.getByRole("heading", { name: "Publish a journey" }).locator("..").locator("form");
-    await tourForm.getByLabel("Name").fill(tourName);
-    await tourForm.getByLabel("Description").fill("A Cairo day tour for browser verification.");
-    await tourForm.getByLabel("Fixed price USD").fill("75");
+    console.info("[E2E checkpoint] starting private experience creation");
+    const tourForm = ownerPage.getByRole("heading", { name: "Publish a private experience" }).locator("..").locator("form").first();
+    await tourForm.getByLabel("English name").fill(tourName);
+    console.info("[E2E checkpoint] tour English name filled");
+    await tourForm.getByLabel("Arabic name").fill(`رحلة خاصة ${marker}`);
+    await tourForm.getByLabel("English description").fill("A private Cairo experience for browser workflow verification.");
+    await tourForm.getByLabel("Arabic description").fill("تجربة خاصة في القاهرة لاختبار الحجز.");
+    await tourForm.getByLabel("City").selectOption("Cairo & Giza");
+    await tourForm.getByLabel("Kind").selectOption("TOUR");
+    await tourForm.getByLabel("Category").selectOption("Art, Culture & History");
+    await tourForm.getByLabel("Price USD").fill("75");
+    await tourForm.getByLabel("Price model").selectOption("PER_GROUP");
+    await tourForm.getByLabel("Maximum party size").fill("8");
     await tourForm.getByLabel("Duration", { exact: true }).fill("1 day");
     await tourForm.getByLabel("Duration days").fill("1");
-    await tourForm.getByRole("button", { name: "Create trip" }).click();
-    await expect(ownerPage.getByText(tourName)).toBeVisible();
+    await tourForm.getByLabel("Meeting point").fill("Cairo, Egypt");
+    await tourForm.getByLabel("Included (one per line)", { exact: true }).fill("Private local guide\nPrivate transport");
+    await tourForm.getByLabel("Not included (one per line)", { exact: true }).fill("Admission tickets\nPersonal expenses");
+    await tourForm.getByLabel("Cancellation policy").fill("Free cancellation up to 24 hours before departure.");
+    console.info("[E2E checkpoint] private experience details filled");
+    await tourForm.getByRole("button", { name: "Publish private experience" }).click();
+    console.info("[E2E checkpoint] private experience submit complete");
+    await expect(ownerPage.getByText(new RegExp(tourName))).toBeVisible();
+    console.info("[E2E checkpoint] guide and tour creation complete");
     const dbAgency = await prisma.agency.findFirstOrThrow({ where: { email: ownerEmail }, select: { id: true } });
     const dbGuide = await prisma.guideProfile.findFirstOrThrow({ where: { agencyId: dbAgency.id, name: guideName }, select: { id: true } });
     const dbTour = await prisma.tour.findFirstOrThrow({ where: { agencyId: dbAgency.id, name: tourName }, select: { id: true } });
@@ -279,6 +308,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await guideRow.getByRole("button", { name: "Approve" }).click();
     await expect.poll(async () => (await prisma.agency.findUnique({ where: { id: dbAgency.id } }))?.status).toBe("APPROVED");
     await expect.poll(async () => (await prisma.guideProfile.findUnique({ where: { id: dbGuide.id } }))?.status).toBe("APPROVED");
+    console.info("[E2E checkpoint] admin approval complete");
     await adminPage.screenshot({ path: "test-results/admin-approved.png", fullPage: true });
     expect((await page.request.post("/api/favorites", { headers: { origin: "http://localhost:3100" }, data: { guideId: dbGuide.id } })).status()).toBe(200);
     expect((await (await page.request.get("/api/favorites")).json()).favorites.some((favorite: { guide: { id: string } }) => favorite.guide.id === dbGuide.id)).toBe(true);
@@ -306,8 +336,8 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     expect((await ownerPage.request.post("/api/agency/members", { headers: { origin: "http://localhost:3100" }, data: { agencyId: dbAgency.id, email: staffAEmail } })).status()).toBe(201);
 
     await ownerPage.goto("/dashboard");
-    await ownerPage.getByRole("button", { name: "Agency area" }).click();
-    await ownerPage.getByLabel("Agency workspace").selectOption(dbAgencyB.id);
+    await ownerPage.getByRole("button", { name: "Agency workspace" }).click();
+    await ownerPage.getByLabel("Provider workspace").selectOption(dbAgencyB.id);
     await expect(ownerPage.getByRole("heading", { name: `E2E Agency B ${marker}` })).toBeVisible();
     const staffOwnerOnly = await ownerPage.request.patch("/api/agency", { headers: { origin: "http://localhost:3100" }, data: { agencyId: dbAgencyB.id, name: `E2E Agency B ${marker}`, description: "Second tenant for access tests.", phone: "+201000000001", address: "Alexandria, Egypt", city: "Alexandria" } });
     expect(staffOwnerOnly.status()).toBe(403);
@@ -331,8 +361,8 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     const ownerPersonalBookings = await ownerPage.request.get("/api/bookings?scope=personal");
     expect(ownerPersonalBookings.status()).toBe(200);
     expect((await ownerPersonalBookings.json()).bookings.every((booking: { tourist: { id: string } }) => booking.tourist.id === ownerAUser.id)).toBe(true);
-    await ownerPage.getByRole("button", { name: "Agency area" }).click();
-    await ownerPage.getByLabel("Agency workspace").selectOption(dbAgencyB.id);
+    await ownerPage.getByRole("button", { name: "Agency workspace" }).click();
+    await ownerPage.getByLabel("Provider workspace").selectOption(dbAgencyB.id);
 
     expect((await adminPage.request.patch(`/api/admin/guides/${staffGuideId}`, { headers: { origin: "http://localhost:3100" }, data: { status: "APPROVED" } })).status()).toBe(200);
     expect((await adminPage.request.post("/api/agency/members", { headers: { origin: "http://localhost:3100" }, data: { agencyId: dbAgencyB.id, email: roleProbeEmail } })).status()).toBe(403);
@@ -456,6 +486,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     }
     expect((await (await page.request.get("/api/suggestions")).json()).requests).toHaveLength(4);
     expect((await (await ownerBPage.request.get("/api/suggestions")).json()).requests).toHaveLength(0);
+    console.info("[E2E checkpoint] tenant isolation and custom-trip suggestion checks complete");
 
     await page.goto("/guides");
     await expect(page.getByRole("link", { name: new RegExp(guideName) })).toBeVisible();
@@ -466,8 +497,16 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await expect(page.getByRole("link", { name: new RegExp(tourName) })).toBeVisible();
     await page.getByRole("link", { name: new RegExp(tourName) }).click();
     await expect(page.getByRole("heading", { name: tourName })).toBeVisible();
+    const touristBookingLogin = await page.request.post("/api/auth/login", {
+      headers: { origin: "http://localhost:3100" },
+      data: { email: touristEmail, password: touristPassword },
+    });
+    expect(touristBookingLogin.status(), await touristBookingLogin.text()).toBe(200);
+    const touristBookingIdentity = await (await page.request.get("/api/auth/me")).json();
+    expect(touristBookingIdentity.user?.email).toBe(touristEmail);
     await page.goto(`/guides/${dbGuide.id}`);
-    const bookingForm = page.getByRole("heading", { name: "Request a journey" }).locator("..").locator("form");
+    await expect(page.getByRole("heading", { name: guideName })).toBeVisible();
+    const bookingForm = page.locator("#request-booking form");
     await bookingForm.getByLabel("Start date").fill("2031-04-10");
     await bookingForm.getByLabel("End date").fill("2031-04-11");
     await bookingForm.getByLabel("Group size").fill("2");
@@ -481,7 +520,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { name: "Your bookings" })).toBeVisible();
     const touristBookingRow = page.getByRole("row").filter({ hasText: tourName });
-    await expect(touristBookingRow.getByText("PENDING_AGENCY")).toBeVisible();
+    await expect(touristBookingRow.getByText(/PENDING[ _]AGENCY/)).toBeVisible();
     expect((await page.request.patch(`/api/bookings/${(await prisma.booking.findFirstOrThrow({ where: { touristId, guideId: dbGuide.id, status: "PENDING_AGENCY" }, orderBy: { createdAt: "desc" }, select: { id: true } })).id}`, { headers: { origin: "http://localhost:3100" }, data: { action: "confirm", finalPrice: 275 } })).status()).toBe(403);
     const personalBookings = await page.request.get("/api/bookings");
     expect(personalBookings.status()).toBe(200);
@@ -492,14 +531,32 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     expect((await personalBookingsAfterForeignInsert.json()).bookings.some((booking: { id: string }) => booking.id === foreignBooking.id)).toBe(false);
     await page.screenshot({ path: "test-results/booking-pending.png", fullPage: true });
 
+    const commissionRuleResponse = await adminPage.request.post("/api/admin/commissions", {
+      headers: { origin: "http://localhost:3100" },
+      data: {
+        name: `E2E tour commission ${marker}`,
+        serviceType: "TOUR",
+        providerType: "AGENCY",
+        ratePercent: 10,
+        earningTrigger: "ON_COMPLETION",
+        isActive: true,
+      },
+    });
+    const commissionRulePayload = await commissionRuleResponse.json();
+    expect(commissionRuleResponse.status(), JSON.stringify(commissionRulePayload)).toBe(201);
+    const commissionRule = commissionRulePayload.rule as { id: string; rateBps: number; isActive: boolean };
+    expect(commissionRule).toMatchObject({ rateBps: 1_000, isActive: true });
+
     await ownerPage.goto("/dashboard");
-    await ownerPage.getByRole("button", { name: "Agency area" }).click();
-    await ownerPage.getByLabel("Agency workspace").selectOption(dbAgency.id);
+    await ownerPage.getByRole("button", { name: "Agency workspace" }).click();
+    await ownerPage.getByLabel("Provider workspace").selectOption(dbAgency.id);
     await expect(ownerPage.getByRole("heading", { name: "Incoming booking requests" })).toBeVisible();
-    ownerPage.once("dialog", (dialog) => dialog.accept("275"));
-    await ownerPage.getByRole("row").filter({ hasText: tourName }).getByRole("button", { name: "Set price & confirm" }).click();
+    const agencyBookingRow = ownerPage.getByRole("row").filter({ hasText: tourName });
+    await agencyBookingRow.getByText("Review request").click();
+    await agencyBookingRow.getByRole("button", { name: "Confirm booking" }).click();
     await expect(ownerPage.getByText("CONFIRMED")).toBeVisible();
     await expect.poll(async () => (await prisma.booking.findFirst({ where: { tourist: { email: touristEmail }, guideId: dbGuide.id }, orderBy: { createdAt: "desc" } }))?.status).toBe("CONFIRMED");
+    console.info("[E2E checkpoint] agency confirmed tourist booking");
 
     await page.goto("/dashboard");
     const refreshedTouristBookingRow = page.getByRole("row").filter({ hasText: tourName });
@@ -508,14 +565,29 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await expect(refreshedTouristBookingRow.getByText("final $275.00")).toBeVisible();
 
     const supervisedBooking = await prisma.booking.findFirstOrThrow({ where: { touristId, guideId: dbGuide.id, status: "CONFIRMED" }, select: { id: true } });
+    const commissionEntry = await prisma.commissionEntry.findUniqueOrThrow({ where: { bookingId: supervisedBooking.id } });
+    expect(commissionEntry).toMatchObject({
+      ruleId: commissionRule.id,
+      ruleNameSnapshot: `E2E tour commission ${marker}`,
+      serviceType: "TOUR",
+      providerType: "AGENCY",
+      commissionRateBps: 1_000,
+      earningTrigger: "ON_COMPLETION",
+      status: "PENDING",
+    });
+    expect(commissionEntry.grossAmount.toFixed(2)).toBe("275.00");
+    expect(commissionEntry.commissionAmount.toFixed(2)).toBe("27.50");
+    expect(commissionEntry.providerNetAmount.toFixed(2)).toBe("247.50");
     const finalAdminOverview = await adminPage.request.get("/api/admin");
     expect(finalAdminOverview.status()).toBe(200);
     expect((await finalAdminOverview.json()).bookings.some((booking: { id: string }) => booking.id === supervisedBooking.id)).toBe(true);
     expect((await adminPage.request.patch(`/api/bookings/${supervisedBooking.id}`, { headers: { origin: "http://localhost:3100" }, data: { action: "cancel", reason: "E2E Super Admin intervention" } })).status()).toBe(200);
     await expect.poll(async () => (await prisma.booking.findUnique({ where: { id: supervisedBooking.id } }))?.status).toBe("CANCELLED");
+    expect((await prisma.commissionEntry.findUniqueOrThrow({ where: { bookingId: supervisedBooking.id } })).status).toBe("VOID");
 
     await page.goto(`/guides/${dbGuide.id}`);
-    const cancelForm = page.getByRole("heading", { name: "Request a journey" }).locator("..").locator("form");
+    await expect(page.getByRole("heading", { name: guideName })).toBeVisible();
+    const cancelForm = page.locator("#request-booking form");
     await cancelForm.getByLabel("Start date").fill("2031-05-10");
     await cancelForm.getByLabel("End date").fill("2031-05-11");
     await cancelForm.getByLabel("Group size").fill("1");
@@ -526,6 +598,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     const pendingRow = page.getByRole("row").filter({ hasText: "10 May 2031" });
     await pendingRow.getByRole("button", { name: "Cancel" }).click();
     await expect(pendingRow.getByText("CANCELLED")).toBeVisible();
+    console.info("[E2E checkpoint] tourist cancellation complete");
     await page.screenshot({ path: "test-results/booking-cancelled.png", fullPage: true });
 
     const touristRow = adminPage.getByRole("row").filter({ hasText: touristEmail });
@@ -541,6 +614,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await expect.poll(async () => (await prisma.user.findUnique({ where: { email: touristEmail } }))?.isActive).toBe(true);
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { name: /Welcome, E2E/ })).toBeVisible();
+    console.info("[E2E checkpoint] user suspension and restoration complete");
 
     const apiSessionPage = await browser.newPage();
     const existingApiLogin = await apiSessionPage.request.post("/api/auth/login", { headers: { origin: "http://localhost:3100" }, data: { email: touristEmail, password: touristPassword } });
@@ -548,12 +622,10 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     expect((await apiSessionPage.request.get("/api/auth/me")).status()).toBe(200);
     const resetRequest = await page.request.post("/api/auth/password-reset", { headers: { origin: "http://localhost:3100" }, data: { email: touristEmail } });
     expect(resetRequest.status()).toBe(200);
-    const resetLink = await takePasswordResetUrl(touristEmail);
-    const resetToken = new URL(resetLink).searchParams.get("token");
-    expect(resetToken).toBeTruthy();
-    const shortPassword = await page.request.post("/api/auth/password-reset", { headers: { origin: "http://localhost:3100" }, data: { email: touristEmail, token: resetToken, password: "short" } });
+    const resetCode = await takePasswordResetCode(touristEmail);
+    const shortPassword = await page.request.post("/api/auth/password-reset", { headers: { origin: "http://localhost:3100" }, data: { email: touristEmail, code: resetCode, password: "short" } });
     expect(shortPassword.status()).toBe(400);
-    const resetResponse = await page.request.post("/api/auth/password-reset", { headers: { origin: "http://localhost:3100" }, data: { email: touristEmail, token: resetToken, password: "E2E-Tourist-Password-Updated-123!" } });
+    const resetResponse = await page.request.post("/api/auth/password-reset", { headers: { origin: "http://localhost:3100" }, data: { email: touristEmail, code: resetCode, password: "E2E-Tourist-Password-Updated-123!" } });
     expect(resetResponse.status()).toBe(200);
     expect((await (await page.request.get("/api/auth/me")).json()).user).toBeNull();
     expect((await (await apiSessionPage.request.get("/api/auth/me")).json()).user).toBeNull();
@@ -565,6 +637,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     const relogin = await page.request.post("/api/auth/login", { headers: { origin: "http://localhost:3100" }, data: { email: touristEmail, password: "E2E-Tourist-Password-Updated-123!" } });
     expect(relogin.status()).toBe(200);
     expect((await (await page.request.get("/api/auth/me")).json()).user).not.toBeNull();
+    console.info("[E2E checkpoint] API password reset and re-login complete");
 
     const verificationPage = await browser.newPage();
     await watchErrors(verificationPage);
@@ -575,15 +648,19 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     const uiRegistration = verificationPage.waitForResponse((response) => response.url().includes("/api/auth/register"), { timeout: 30_000 });
     await verificationPage.getByRole("button", { name: "Create account" }).click();
     expect((await uiRegistration).status()).toBe(201);
-    await expect(verificationPage).toHaveURL(/\/dashboard$/);
-    const uiVerificationLink = await takeVerificationUrl(uiTouristEmail);
-    await openLocalAuthPreview(verificationPage, uiVerificationLink);
-    await expect(verificationPage.getByText("Your email is verified.")).toBeVisible();
+    await expect(verificationPage).toHaveURL((url) => url.pathname === "/verify" && url.searchParams.get("email") === uiTouristEmail);
+    const uiVerificationCode = await takeVerificationCode(uiTouristEmail);
+    await verificationPage.goto(`/verify?email=${encodeURIComponent(uiTouristEmail)}`);
+    await verificationPage.getByLabel("Verification code").fill(uiVerificationCode);
+    await verificationPage.getByRole("button", { name: "Verify email" }).click();
+    await verificationPage.waitForURL((url) => url.pathname === "/dashboard");
     await expect.poll(async () => (await prisma.user.findUnique({ where: { email: uiTouristEmail }, select: { emailVerifiedAt: true } }))?.emailVerifiedAt).not.toBeNull();
-    await verificationPage.reload();
-    await expect(verificationPage.getByText(/expired or already used/i)).toBeVisible();
-    await verificationPage.goto("/verify?token=invalid-verification-token-for-e2e");
-    await expect(verificationPage.getByText(/expired or already used/i)).toBeVisible();
+    const reusedVerificationCode = await verificationPage.request.post("/api/auth/verify", {
+      headers: { origin: "http://localhost:3100" },
+      data: { email: uiTouristEmail, code: uiVerificationCode },
+    });
+    expect(reusedVerificationCode.status()).toBe(400);
+    console.info("[E2E checkpoint] UI email verification complete");
 
     const uiApiSessionPage = await browser.newPage();
     const uiApiLogin = await uiApiSessionPage.request.post("/api/auth/login", { headers: { origin: "http://localhost:3100" }, data: { email: uiTouristEmail, password: uiTouristPassword } });
@@ -593,13 +670,12 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await verificationPage.goto("/forgot-password");
     await verificationPage.getByLabel("Email").fill(uiTouristEmail);
     const uiResetRequest = verificationPage.waitForResponse((response) => response.url().includes("/api/auth/password-reset"), { timeout: 30_000 });
-    await verificationPage.getByRole("button", { name: "Send reset link" }).click();
+    await verificationPage.getByRole("button", { name: "Send reset code" }).click();
     expect((await uiResetRequest).status()).toBe(200);
     await expect(verificationPage.getByRole("status")).toContainText("If the account exists");
-    const uiResetLink = await takePasswordResetUrl(uiTouristEmail);
-    await openLocalAuthPreview(verificationPage, uiResetLink);
-    await expect(verificationPage.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
+    const uiResetCode = await takePasswordResetCode(uiTouristEmail);
     const resetForm = verificationPage.locator("form.form-card");
+    await resetForm.getByLabel("Six-digit reset code").fill(uiResetCode);
     await resetForm.getByLabel("New password").fill("short");
     await resetForm.getByRole("button", { name: "Update password" }).click();
     await expect(resetForm.getByRole("alert")).toHaveText("Password must be at least 10 characters.");
@@ -614,11 +690,12 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     expect((await (await uiApiSessionPage.request.get("/api/auth/me")).json()).user).toBeNull();
     expect((await verificationPage.request.get("/api/bookings")).status()).toBe(401);
     expect((await uiApiSessionPage.request.get("/api/bookings")).status()).toBe(401);
-    await openLocalAuthPreview(verificationPage, uiResetLink);
-    const reusedResetForm = verificationPage.locator("form.form-card");
-    await reusedResetForm.getByLabel("New password").fill(newUiPassword);
-    await reusedResetForm.getByRole("button", { name: "Update password" }).click();
-    await expect(reusedResetForm.getByRole("alert")).toContainText(/expired|already used/i);
+    const reusedResetCode = await verificationPage.request.post("/api/auth/password-reset", {
+      headers: { origin: "http://localhost:3100" },
+      data: { email: uiTouristEmail, code: uiResetCode, password: newUiPassword },
+    });
+    expect(reusedResetCode.status()).toBe(400);
+    console.info("[E2E checkpoint] UI password reset complete");
     await uiApiSessionPage.close();
     await verificationPage.close();
 

@@ -1,10 +1,14 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import type { PrismaClient } from "@prisma/client";
 
 const COOKIE = "egypt_session";
-const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+const hash = (value: string) => {
+  const pepper = process.env.AUTH_TOKEN_PEPPER;
+  if (process.env.NODE_ENV === "production" && !pepper) throw new Error("AUTH_TOKEN_PEPPER must be configured in production.");
+  return pepper ? createHmac("sha256", pepper).update(value).digest("hex") : createHash("sha256").update(value).digest("hex");
+};
 
 export async function createSession(userId: string) {
   const raw = randomBytes(32).toString("base64url");
@@ -20,13 +24,17 @@ export async function getSession() {
 }
 
 export async function getSessionForToken(raw: string, db: PrismaClient = prisma) {
-  const session = await db.session.findUnique({ where: { tokenHash: hash(raw) }, include: { user: { include: { memberships: { include: { agency: true } } } } } });
+  const session = await db.session.findUnique({ where: { tokenHash: hash(raw) }, include: { user: { include: {
+    memberships: { include: { agency: true } },
+    guideProfiles: { select: { id: true, name: true, agencyId: true, agency: { select: { id: true, name: true, status: true, providerType: true } } } },
+    driverProfiles: { select: { id: true, name: true, agencyId: true, agency: { select: { id: true, name: true, status: true, providerType: true } } } },
+  } } } });
   if (!session || session.expiresAt <= new Date() || !session.user.isActive) return null;
-  return { id: session.user.id, email: session.user.email, name: session.user.name, platformRole: session.user.platformRole, emailVerifiedAt: session.user.emailVerifiedAt, memberships: session.user.memberships };
+  return { id: session.user.id, email: session.user.email, name: session.user.name, platformRole: session.user.platformRole, emailVerifiedAt: session.user.emailVerifiedAt, memberships: session.user.memberships, guideProfiles: session.user.guideProfiles, driverProfiles: session.user.driverProfiles };
 }
 
 export function ensureVerified(session: NonNullable<Awaited<ReturnType<typeof getSession>>>) {
-  if (!session.emailVerifiedAt) throw new Error("Verify your email using the development link before continuing.");
+  if (!session.emailVerifiedAt) throw new Error("Verify your email using the code sent to your email address before continuing.");
 }
 
 export async function destroySession() {

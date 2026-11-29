@@ -15,6 +15,7 @@ export async function POST(request: Request) {
     if (limited) return limited;
     const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
     if (!user || !user.isActive || !(await bcrypt.compare(password, user.passwordHash))) return NextResponse.json({ error: "Email or password is incorrect." }, { status: 401 });
+    if (!user.emailVerifiedAt) return NextResponse.json({ error: "Please verify your email before logging in. Request a new code if needed." }, { status: 403 });
     await createSession(user.id);
     return NextResponse.json({ user: { id: user.id, name: user.name, email: user.email, platformRole: user.platformRole } });
   } catch (error) { return errorResponse(error); }
