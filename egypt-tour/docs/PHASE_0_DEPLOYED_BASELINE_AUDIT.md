@@ -172,7 +172,7 @@ On the current Vercel Preview branch, both `SEED_DEMO=true` and `ALLOW_PREVIEW_D
 
 ## 7. Destination catalogue and image inventory
 
-The current source contains 29 destination records and 58 translation rows in Preview, plus 36 tracked files under `public/images/egypt`. Image mappings exist for the Cairo & Giza destinations, including `old-cairo-citadel.svg`.
+The current source contains 29 destination records and 58 translation rows in Preview, plus 31 tracked image assets under `public/images/egypt` (36 files across the full `public/` directory). Image mappings exist for the Cairo & Giza destinations, including `old-cairo-citadel.svg`.
 
 The reported "Image unavailable" screenshot is a real acceptance issue, but the corresponding SVG and mapping are both present in the audited commit. The likely failure therefore needs runtime verification (actual resolved image URL, HTTP response, deployed asset path and browser console) in the UI phase. Do not mark this fixed solely because the source file exists.
 
