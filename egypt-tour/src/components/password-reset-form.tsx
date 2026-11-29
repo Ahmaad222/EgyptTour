@@ -25,8 +25,8 @@ export function PasswordResetForm({ mode, token }: { mode: "request" | "reset"; 
   }
   return <form className="form-card" onSubmit={submit} style={{ maxWidth: 480 }}>
     {(mode === "request" || !token) && <label>Email<input type="email" name="email" autoComplete="email" required /></label>}
-    {mode === "request" && requested && <><label>Six-digit reset code<input name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required /></label><label>New password<input type="password" name="password" autoComplete="new-password" minLength={10} required /></label></>}
-    {mode === "reset" && <label>New password<input type="password" name="password" autoComplete="new-password" minLength={10} required /></label>}
+    {mode === "request" && requested && <><label>Six-digit reset code<input name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required /></label><label>New password<input type="password" name="password" autoComplete="new-password" required /></label></>}
+    {mode === "reset" && <label>New password<input type="password" name="password" autoComplete="new-password" required /></label>}
     {error && <p className="form-error" role="alert">{error}</p>}
     {message && <p className="message" role="status">{message}</p>}
     <button className="button button-dark" disabled={busy}>{busy ? "Please wait…" : mode === "request" && !requested ? "Send reset code" : "Update password"}</button>
