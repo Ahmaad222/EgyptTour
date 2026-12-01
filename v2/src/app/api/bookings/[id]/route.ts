@@ -29,7 +29,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const result = await prisma.$transaction(async (tx) => {
       const current = await tx.booking.findUnique({
         where: { id },
-        include: { guide: { include: { workingDays: true, blockedDates: true, agency: true } }, transportSegments: { include: { offering: true, vehicle: true, driverProfile: true, guideProfile: true } }, payments: { where: { status: { in: ["SUCCEEDED", "PARTIALLY_REFUNDED"] } }, select: { id: true, status: true } } },
+        include: { guide: { include: { workingDays: true, blockedDates: true, agency: true } }, transportSegments: { include: { transportOffering: true, vehicle: true, driverProfile: true, guideProfile: true } }, payments: { where: { status: { in: ["SUCCEEDED", "PARTIALLY_REFUNDED"] } }, select: { id: true, status: true } } },
       });
       if (!current) throw new Error("Not found");
       const membership = session.memberships.find((m) => m.agencyId === current.agencyId);
@@ -60,7 +60,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
           throw new Error("The guide and agency must be approved to confirm a booking.");
         }
         const unavailableTransfer = current.transportSegments.some((segment) =>
-          !segment.offering.isActive || segment.offering.status !== "APPROVED" ||
+          !segment.transportOffering.isActive || segment.transportOffering.status !== "APPROVED" ||
           segment.vehicle.status !== "APPROVED" ||
           (segment.driverId && segment.driverProfile?.status !== "APPROVED") ||
           (segment.guideId && segment.guideProfile?.status !== "APPROVED")

@@ -23,7 +23,7 @@ export async function GET(request: Request) {
     if (requestedAgencyId && session.platformRole !== "SUPER_ADMIN" && !session.memberships.some((m) => m.agencyId === requestedAgencyId)) throw new Error("Forbidden");
     const membershipIds = requestedAgencyId ? [requestedAgencyId] : session.memberships.map((m) => m.agencyId);
     const where = session.platformRole === "SUPER_ADMIN" && !personalOnly ? {} : personalOnly || !membershipIds.length ? { touristId: session.id } : { OR: [{ touristId: session.id }, { agencyId: { in: membershipIds } }] };
-    const bookings = await prisma.booking.findMany({ where, include: { guide: { select: { id: true, name: true } }, tour: { select: { id: true, name: true } }, agency: { select: { id: true, name: true } }, tourist: { select: { id: true, name: true, email: true } }, transportSegments: { include: { offering: { include: { vehicle: true, driverProfile: true, guideProfile: true } } } }, review: true, payments: { select: { id: true, provider: true, status: true, amount: true, platformCommissionAmount: true, providerNetAmount: true, createdAt: true, paidAt: true }, orderBy: { createdAt: "desc" } } }, orderBy: { createdAt: "desc" } });
+    const bookings = await prisma.booking.findMany({ where, include: { guide: { select: { id: true, name: true } }, tour: { select: { id: true, name: true } }, agency: { select: { id: true, name: true } }, tourist: { select: { id: true, name: true, email: true } }, transportSegments: { include: { transportOffering: { include: { vehicle: true, driverProfile: true, guideProfile: true } } } }, review: true, payments: { select: { id: true, provider: true, status: true, amount: true, platformCommissionAmount: true, providerNetAmount: true, createdAt: true, paidAt: true }, orderBy: { createdAt: "desc" } } }, orderBy: { createdAt: "desc" } });
     return NextResponse.json({ bookings });
   } catch (error) { return errorResponse(error); }
 }
@@ -183,7 +183,7 @@ export async function POST(request: Request) {
         })) });
         await tx.auditLog.create({ data: { actorUserId: session.id, action: "BOOKING_TRANSPORT_ADDONS_REQUESTED", entityType: "Booking", entityId: created.id, agencyId, metadata: { count: resolvedAddOns.length, total: transportPrice.toFixed(2), serviceTypes: resolvedAddOns.map((item) => item.serviceType) } } });
       }
-      return tx.booking.findUniqueOrThrow({ where: { id: created.id }, include: { transportSegments: { include: { offering: { include: { vehicle: true, driverProfile: true, guideProfile: true } } } } } });
+      return tx.booking.findUniqueOrThrow({ where: { id: created.id }, include: { transportSegments: { include: { transportOffering: { include: { vehicle: true, driverProfile: true, guideProfile: true } } } } } });
     });
     return NextResponse.json({ booking }, { status: 201 });
   } catch (error) { return errorResponse(error); }

@@ -58,9 +58,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       include: { commissionEntry: true, transportSegments: { include: { commissionEntry: true } } },
     });
     const commissionAmount = [
-      refreshed.commissionEntry?.commissionAmount ?? 0,
-      ...refreshed.transportSegments.map((segment) => segment.commissionEntry?.commissionAmount ?? 0),
-    ].reduce((sum, value) => sum + Number(value), 0);
+      refreshed.commissionEntry?.commissionAmount,
+      ...refreshed.transportSegments.map((segment) => segment.commissionEntry?.commissionAmount),
+    ].reduce<number>((sum, value) => sum + (value == null ? 0 : Number(value)), 0);
     const amount = Number(booking.finalPrice);
     const created = await prisma.payment.create({
       data: {

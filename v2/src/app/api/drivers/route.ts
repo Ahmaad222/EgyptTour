@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     const agencyId = new URL(request.url).searchParams.get("agencyId");
     if (!agencyId || !canManage(session, agencyId)) throw new Error("Forbidden");
     const drivers = await prisma.driverProfile.findMany({
-      where: { agencyId }, include: { vehicles: true, transportOfferings: true, workingDays: true, blockedDates: true },
+      where: { agencyId }, include: { vehicles: true, transportOfferings: true, driverWorkingDays: true, driverBlockedDates: true },
       orderBy: { createdAt: "desc" },
     });
     return NextResponse.json({ drivers });
