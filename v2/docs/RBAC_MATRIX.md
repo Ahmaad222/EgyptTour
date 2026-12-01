@@ -47,3 +47,38 @@ The SRS assigns agency membership administration to Agency Owners. No Super Admi
 ## Verification boundary
 
 The Playwright test uses real browser pages, real cookie sessions, direct HTTP requests and PostgreSQL records in the guarded `egypt_tour_test` database. Cross-tenant probes bypass the UI. Entity deletion is not implemented for Agencies, Guides, Tours, Bookings or Documents; their DELETE probes return 405 and do not mutate records. See [TEST_REPORT.md](TEST_REPORT.md) and the runnable assertions in [core-workflow.spec.ts](../tests/e2e/core-workflow.spec.ts).
+
+
+## December 2026 transport add-ons, reviews and commission controls
+
+| API operation | Allowed | Tenant / integrity rule |
+| --- | --- | --- |
+| `GET /api/transport-offerings` | Public | Returns only active approved offers with an approved agency, vehicle and assigned driver/guide. |
+| `POST /api/drivers` | Verified Agency Owner/Staff for the exact agency; Super Admin | Creates a pending driver profile. It cannot approve itself. |
+| `POST /api/vehicles` | Verified Agency Owner/Staff for the exact agency; Super Admin | Vehicle must belong to exactly one driver or guide profile in the same agency. |
+| `POST /api/transport-offerings` | Verified Agency Owner/Staff for the exact agency; Super Admin | Mode must match the driver/guide combination and vehicle owner; capacity cannot exceed the vehicle. New offers are pending. |
+| `PATCH /api/admin/drivers/:id`, `/vehicles/:id`, `/transport-offerings/:id` | Super Admin | Approval is gated by approved agency and required people/vehicle. |
+| `POST /api/reviews` | Verified tourist who owns a `COMPLETED` booking | One review per booking; pending moderation; only approved reviews are public. |
+| `GET /api/reviews?guideId=...` | Public | Returns only approved reviews. |
+| `PATCH /api/admin/reviews/:id` | Super Admin | Publishes or hides a review with an audit record. |
+| `POST /api/admin/commission-rules` | Super Admin | Stores a configurable rule and deactivates the previous active rule for the same service/provider pair. No default percentage is assumed. |
+
+A tour booking may contain zero or more optional transport segments. Each selected segment is stored as a `TransportBooking` with a `parentBookingId` to the main `Booking`. The existing advisory resource locks and PostgreSQL exclusion constraints continue to reserve driver, guide and vehicle resources. Parent booking confirm/reject/cancel/complete actions synchronize all linked segments.
+
+Online payment collection, deposits, refunds and automated payouts remain disabled until the payment provider and commercial policy are approved.
+
+
+## Quick booking and payment operations (December 2026)
+
+| API operation | Allowed | Integrity rule |
+| --- | --- | --- |
+| `GET /api/payments/config` | Public capability flags only | Exposes whether Kashier/PayPal credentials are configured; never exposes credentials. |
+| `POST /api/bookings/:id/payments` | Verified tourist who owns the booking | Only `CONFIRMED` bookings with an agency-approved final price can be paid. Only USD is enabled in this release. A successful payment prevents a second charge. |
+| `POST /api/payments/return` | Verified tourist who owns the payment | Kashier session status/amount/currency are checked server-side; PayPal order is captured server-side and the captured amount is compared with the stored amount. Browser query parameters are never accepted as proof of payment. |
+| `POST /api/webhooks/kashier` | Public provider webhook | Requires valid `x-kashier-signature` HMAC using the Kashier Payment API Key; verifies signed fields and re-reads the session before settling. |
+| `POST /api/webhooks/paypal` | Public provider webhook | Requires PayPal's `verify-webhook-signature` response to be `SUCCESS`. |
+| `POST /api/payments/cancel` | Verified tourist who owns a pending payment | Cancels only that tourist's pending attempt. |
+
+Card checkout uses Kashier-hosted UI, so EgyptTour never receives or stores raw card numbers or CVV. PayPal uses the PayPal-hosted approval flow. Platform commission snapshots are created at booking confirmation using the configured 5% default rules. Provider processing fees and agency payouts are not automated.
+
+A booking with a successful or partial payment cannot be cancelled through the standard booking action until the payment provider confirms a full refund. This prevents a booking cancellation from silently leaving a captured charge in place.

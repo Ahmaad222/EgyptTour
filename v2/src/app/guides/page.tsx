@@ -12,13 +12,17 @@ export default async function GuidesPage({ searchParams }: { searchParams: Promi
   const filters = await searchParams;
   let guides: Prisma.GuideProfileGetPayload<{ include: { agency: true } }>[] = [];
   let allGuides: { cities: string[]; languages: string[] }[] = [];
+  let ratingRows: { guideId: string; _avg: { rating: number | null }; _count: { rating: number } }[] = [];
   let available = true;
   try {
     [guides, allGuides] = await Promise.all([
       prisma.guideProfile.findMany({ where: { status: "APPROVED", OR: [{ agency: { status: "APPROVED" } }, { agencyId: null }], ...(filters.city ? { cities: { has: filters.city } } : {}), ...(filters.language ? { languages: { has: filters.language } } : {}) }, include: { agency: true }, orderBy: { name: "asc" } }),
       prisma.guideProfile.findMany({ where: { status: "APPROVED", OR: [{ agency: { status: "APPROVED" } }, { agencyId: null }] }, select: { cities: true, languages: true } }),
+      prisma.guideReview.groupBy({ by: ["guideId"], where: { status: "APPROVED" }, _avg: { rating: true }, _count: { rating: true } }),
     ]);
   } catch { available = false; }
+  const ratingByGuide = new Map(ratingRows.map((row) => [row.guideId, { averageRating: row._avg.rating, reviewCount: row._count.rating }]));
+  guides = guides.map((guide) => ({ ...guide, averageRating: ratingByGuide.get(guide.id)?.averageRating ?? null, reviewCount: ratingByGuide.get(guide.id)?.reviewCount ?? 0 }));
   const cities = [...new Set(allGuides.flatMap((guide) => guide.cities))].sort((a, b) => a.localeCompare(b));
   const languages = [...new Set(allGuides.flatMap((guide) => guide.languages))].sort((a, b) => a.localeCompare(b));
   if (filters.city && !cities.includes(filters.city)) cities.unshift(filters.city);

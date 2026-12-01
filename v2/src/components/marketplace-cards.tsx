@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getPlaceImage, getTourImage, type PlaceLike } from "@/lib/place-imagery";
 
 export type DestinationCardData = { id: string; slug: string; city: string; name: string; description: string };
-export type GuideCardData = { id: string; name: string; bio: string; cities: string[]; languages: string[]; yearsExperience: number; pricePerDay: unknown; agency: { name: string } | null };
+export type GuideCardData = { id: string; name: string; bio: string; cities: string[]; languages: string[]; yearsExperience: number; pricePerDay: unknown; agency: { name: string } | null; averageRating?: number | null; reviewCount?: number };
 export type TourCardData = { id: string; name: string; description: string; city: string | null; kind: string | null; duration: string | null; durationDays?: number | null; price: unknown; imagePath?: string | null; pricingModel?: string | null; currency?: string | null; agency: { name: string } | null };
 
 export function SectionHeading({ eyebrow, title, href, linkLabel }: { eyebrow: string; title: string; href?: string; linkLabel?: string }) {
@@ -39,6 +39,7 @@ export function GuideCard({ guide }: { guide: GuideCardData }) {
       <strong>{guide.name}</strong>
       <span className="guide-card__agency">{guide.agency?.name ?? "Independent guide"}</span>
       <span className="guide-card__meta">{guide.yearsExperience} years experience <span aria-hidden="true">·</span> {guide.languages.slice(0, 3).join(" · ")}</span>
+      <span className="guide-card__meta">{guide.reviewCount ? `★ ${Number(guide.averageRating).toFixed(1)} · ${guide.reviewCount} verified review${guide.reviewCount === 1 ? "" : "s"}` : "Not rated yet"}</span>
       <span className="guide-card__price">${Number(guide.pricePerDay).toFixed(0)} <span>USD / day</span><span className="guide-card__arrow" aria-hidden="true">↗</span></span>
     </span>
   </Link>;
@@ -52,7 +53,7 @@ export function TourCard({ tour }: { tour: TourCardData }) {
       <strong>{tour.name}</strong>
       <span className="tour-card__description">{tour.description}</span>
       <span className="tour-card__meta">{tour.duration} <span aria-hidden="true">·</span> {tour.agency?.name}</span>
-      <span className="tour-card__bottom"><span className="tour-card__price">{Number(tour.price).toFixed(2)} <small>{tour.currency} · {tour.pricingModel === "PER_PERSON" ? "per person" : "per group"}</small></span><span aria-hidden="true">↗</span></span>
+      <span className="tour-card__bottom"><span className="tour-card__price">{Number(tour.price).toFixed(2)} <small>{tour.currency} · {tour.pricingModel === "PER_PERSON" ? "per person" : "per group"}</small></span><span className="tour-card__cta">Quick booking ↗</span></span>
     </span>
   </Link>;
 }

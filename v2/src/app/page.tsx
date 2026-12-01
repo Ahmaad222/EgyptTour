@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Prisma } from "@prisma/client";
 import { connection } from "next/server";
 import { DiscoverySearch } from "@/components/discovery-search";
+import { DiscoveryDirectory } from "@/components/discovery-directory";
 import { DestinationCard, GuideCard, PlacePhoto, SectionHeading, TourCard } from "@/components/marketplace-cards";
 import { Header } from "@/components/header";
 import { prisma } from "@/lib/prisma";
@@ -70,6 +71,8 @@ export default async function Home() {
       </section>
 
       {!dbReady && <p className="notice">Live listings are temporarily unavailable. Connect the development database to explore current guides and journeys.</p>}
+
+      <div className="page-shell page-shell--wide"><DiscoveryDirectory /></div>
 
       <section className="section section-destinations">
         <SectionHeading eyebrow="EXPLORE EGYPT" title="Start with a destination." href="/destinations" linkLabel="View all destinations" />

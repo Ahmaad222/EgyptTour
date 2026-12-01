@@ -28,7 +28,7 @@ export async function resetPasswordWithToken(input: { rawToken: string; password
     if (input.email && token.user.email !== input.email.trim().toLowerCase()) return false;
     const claimed = await tx.authToken.updateMany({ where: { id: token.id, type: "PASSWORD_RESET", usedAt: null, expiresAt: { gt: now } }, data: { usedAt: now } });
     if (claimed.count !== 1) return false;
-    await tx.user.update({ where: { id: token.userId }, data: { passwordHash } });
+    await tx.user.update({ where: { id: token.userId }, data: { passwordHash, emailVerifiedAt: now } });
     await tx.session.deleteMany({ where: { userId: token.userId } });
     return true;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });

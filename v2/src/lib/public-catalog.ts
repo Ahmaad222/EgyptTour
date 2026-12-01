@@ -4,6 +4,9 @@ export function publicTourFilter(now = new Date()) {
   const today = new Date(now.toISOString().slice(0,10) + "T00:00:00Z");
   return {
   priceApproved: true,
+  currency: "USD",
+  price: { not: null },
+  pricingModel: { not: null },
   AND: [{ OR: [{ validFrom: null }, { validFrom: { lte: today } }] }, { OR: [{ validUntil: null }, { validUntil: { gte: today } }] }],
   reviewStatus: "PUBLISHED", isActive: true, agency: { status: "APPROVED" },
   OR: [{ destinationId: null }, { destination: { isActive: true } }],

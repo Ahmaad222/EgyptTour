@@ -41,6 +41,16 @@ export async function assertGuideAvailable(guideId: string, start: Date, end: Da
   if (failure) throw new Error(failure);
   const overlap = await prisma.booking.findFirst({ where: { guideId, status: { in: reservingBookingStatuses }, id: excludeBookingId ? { not: excludeBookingId } : undefined, startDate: { lte: end }, endDate: { gte: start } }, select: { id: true } });
   if (overlap) throw new Error("Conflict: The guide has a pending or confirmed booking during these dates.");
+  const endExclusive = new Date(end.getTime() + 24 * 60 * 60_000);
+  const transportOverlap = await prisma.transportBooking.findFirst({
+    where: {
+      guideId, status: { in: reservingBookingStatuses },
+      startAt: { lt: endExclusive }, endAt: { gt: start },
+      ...(excludeBookingId ? { OR: [{ parentBookingId: null }, { parentBookingId: { not: excludeBookingId } }] } : {}),
+    },
+    select: { id: true },
+  });
+  if (transportOverlap) throw new Error("Conflict: The guide is already assigned to a transport service during these dates.");
 }
 
 export function decimal(value: number) { return new Prisma.Decimal(value.toFixed(2)); }

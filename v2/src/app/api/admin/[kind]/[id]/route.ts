@@ -26,6 +26,34 @@ export async function PATCH(request: Request, context: { params: Promise<{ kind:
         await tx.guideProfile.update({ where: { id }, data: { status: status as "APPROVED" | "REJECTED" | "SUSPENDED" } });
         entityType = "GuideProfile";
         agencyId = currentGuide.agencyId ?? undefined;
+      } else if (kind === "drivers" && ["APPROVED", "REJECTED", "SUSPENDED"].includes(status)) {
+        const current = await tx.driverProfile.findUnique({ where: { id }, include: { agency: true } });
+        if (!current) throw new Error("Driver profile not found.");
+        if (status === "APPROVED" && current.agency.status !== "APPROVED") throw new Error("Approve the agency before approving its drivers.");
+        await tx.driverProfile.update({ where: { id }, data: { status: status as "APPROVED" | "REJECTED" | "SUSPENDED" } });
+        entityType = "DriverProfile"; agencyId = current.agencyId;
+      } else if (kind === "vehicles" && ["APPROVED", "REJECTED", "SUSPENDED"].includes(status)) {
+        const current = await tx.vehicle.findUnique({ where: { id }, include: { agency: true, driverProfile: true, guideProfile: true } });
+        if (!current) throw new Error("Vehicle not found.");
+        if (status === "APPROVED" && (current.agency.status !== "APPROVED" ||
+          (current.driverId && current.driverProfile?.status !== "APPROVED") ||
+          (current.guideId && current.guideProfile?.status !== "APPROVED"))) {
+          throw new Error("Approve the agency and assigned driver/guide before approving this vehicle.");
+        }
+        await tx.vehicle.update({ where: { id }, data: { status: status as "APPROVED" | "REJECTED" | "SUSPENDED" } });
+        entityType = "Vehicle"; agencyId = current.agencyId;
+      } else if (kind === "transport-offerings" && ["APPROVED", "REJECTED", "SUSPENDED"].includes(status)) {
+        const current = await tx.transportOffering.findUnique({ where: { id }, include: { agency: true, vehicle: true, driverProfile: true, guideProfile: true } });
+        if (!current) throw new Error("Transport offer not found.");
+        if (status === "APPROVED" && (current.agency.status !== "APPROVED" || current.vehicle.status !== "APPROVED" ||
+          (current.driverId && current.driverProfile?.status !== "APPROVED") || (current.guideId && current.guideProfile?.status !== "APPROVED"))) {
+          throw new Error("Approve the agency, vehicle and assigned driver/guide before publishing this transport offer.");
+        }
+        await tx.transportOffering.update({ where: { id }, data: { status: status as "APPROVED" | "REJECTED" | "SUSPENDED", isActive: status === "APPROVED" } });
+        entityType = "TransportOffering"; agencyId = current.agencyId;
+      } else if (kind === "reviews" && ["APPROVED", "HIDDEN"].includes(status)) {
+        const review = await tx.guideReview.update({ where: { id }, data: { status }, select: { id: true, guide: { select: { agencyId: true } } } });
+        entityType = "GuideReview"; agencyId = review.guide.agencyId ?? undefined;
       } else if (kind === "users" && ["ACTIVE", "SUSPENDED"].includes(status)) {
         if (id === session.id) throw new Error("You cannot deactivate your own account.");
         await tx.user.update({ where: { id }, data: { isActive: status === "ACTIVE" } }); entityType = "User";
