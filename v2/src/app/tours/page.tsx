@@ -12,14 +12,16 @@ export const instant = false;
 export default async function ToursPage({ searchParams }: { searchParams: Promise<{ city?: string; category?: string; kind?: string; q?: string }> }) {
   await connection();
   const { city, category, kind, q } = await searchParams;
-  const selectedKind = kind === "TOUR" || kind === "CRUISE" ? kind : undefined;
-  const where: Prisma.TourWhereInput = { AND: [
-    publicTourFilter(),
-    ...(city ? [{ city }] : []),
-    ...(category ? [{ category }] : []),
-    ...(selectedKind ? [{ kind: selectedKind }] : []),
-    ...(q?.trim() ? [{ OR: [{ name: { contains: q.trim(), mode: "insensitive" as const } }, { description: { contains: q.trim(), mode: "insensitive" as const } }] }] : []),
-  ] };
+  const selectedKind = kind === "TOUR" ? ("TOUR" as const) : kind === "CRUISE" ? ("CRUISE" as const) : undefined;
+  const filters: Prisma.TourWhereInput[] = [publicTourFilter()];
+  if (city) filters.push({ city });
+  if (category) filters.push({ category });
+  if (selectedKind) filters.push({ kind: selectedKind });
+  if (q?.trim()) filters.push({ OR: [
+    { name: { contains: q.trim(), mode: "insensitive" } },
+    { description: { contains: q.trim(), mode: "insensitive" } },
+  ] });
+  const where: Prisma.TourWhereInput = { AND: filters };
   let tours: Prisma.TourGetPayload<{ include: { agency: true } }>[] = [];
   let cities: { city: string | null }[] = [];
   let categories: { category: string | null }[] = [];

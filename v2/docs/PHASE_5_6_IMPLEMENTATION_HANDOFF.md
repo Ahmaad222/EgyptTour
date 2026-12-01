@@ -75,3 +75,15 @@ Do not send these secrets in chat or commit them to Git. Set them in the correct
 - A TypeScript parser/syntax pass is run before packaging.
 - Full dependency installation was not available in the handoff runtime. Prisma client generation, semantic typecheck, lint, Vitest, PostgreSQL integration, Playwright and production build must therefore be run in the project's normal npm environment.
 - Do not deploy the migrations to Production based only on this ZIP; complete the Preview release steps first.
+
+
+## Vercel Preview build follow-up (1 Dec 2026)
+
+The first Preview deployment of commit `481a79fa7f14da96e7360e2b8eaaa2cdcc1fac95` compiled Next.js successfully but failed during TypeScript validation. The generated Prisma Client did not match the checked-in `prisma/schema.prisma`, so the build reported missing `Booking.transportSegments`, `Booking.payments`, `Booking.review`, `Payment`, `GuideReview`, and commission fields. The source schema already defines these relations/models and `CommissionEarningTrigger.ON_PAYMENT`.
+
+Corrections in the follow-up source package:
+- Added the `prebuild` npm lifecycle script `prisma generate` so Vercel regenerates Prisma Client from the repository schema before `next build`, avoiding reliance on a stale restored build cache.
+- Corrected DriverProfile relation include names to `driverWorkingDays` and `driverBlockedDates`, matching the Prisma schema.
+- Reworked tour search filters into a typed `Prisma.TourWhereInput[]` and preserved `TourKind` literal types.
+
+Verification boundary: the follow-up source received a TypeScript/TSX syntax parse with zero parse diagnostics. Full dependency installation and a complete `next build` could not be completed in the handoff runtime; Vercel must verify the next pushed commit. The Preview database migrations and payment provider credentials remain separate setup steps.
