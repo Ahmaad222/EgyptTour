@@ -1,3 +1,4 @@
+import { publicTourFilter } from "@/lib/public-catalog";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -21,7 +22,7 @@ export default async function GuidePage({ params, searchParams }: { params: Prom
   ]);
   if (!guide) notFound();
   const tours = guide.agencyId
-    ? await prisma.tour.findMany({ where: { agencyId: guide.agencyId, isActive: true }, include: { agency: true }, orderBy: { name: "asc" } })
+    ? await prisma.tour.findMany({ where: { ...publicTourFilter(), agencyId: guide.agencyId, currency: "USD" }, include: { agency: true }, orderBy: { name: "asc" } })
     : [];
   const selectedTour = tours.find((tour) => tour.id === tourId);
 
@@ -52,8 +53,8 @@ export default async function GuidePage({ params, searchParams }: { params: Prom
           {guide.agencyId ? <>
             <p className="booking-panel__intro">Choose your dates and share a few details. The agency will review your request.</p>
             {selectedTour && <div className="selected-tour"><span>SELECTED JOURNEY</span><strong>{selectedTour.name}</strong><span>${Number(selectedTour.price).toFixed(2)} USD · fixed tour fee</span></div>}
-            <BookingForm guideId={guide.id} guideDailyRate={Number(guide.pricePerDay).toFixed(2)} defaultTourId={selectedTour?.id} tours={tours.map((tour) => ({ id: tour.id, name: tour.name, price: Number(tour.price).toFixed(2) }))} />
-            <p className="form-hint">No payment is taken here. A pending request does not reserve dates. The agency sets the final price when responding.</p>
+            <BookingForm guideId={guide.id} guideDailyRate={Number(guide.pricePerDay).toFixed(2)} defaultTourId={selectedTour?.id} tours={tours.map((tour) => ({ id: tour.id, name: tour.name, price: Number(tour.price).toFixed(2), perPerson: tour.pricingModel === "PER_PERSON" }))} />
+            <p className="form-hint">No payment is taken here. A submitted request reserves the guide’s dates while the agency reviews it. The agency sets the final price when responding.</p>
           </> : <div className="profile-section"><p>This is an independent guide profile. Direct booking and custom offers for independent guides are being prepared in Phase 6.</p><Link className="text-link" href="/guides">Browse other guides ↗</Link></div>}
         </aside>
       </div>

@@ -1,8 +1,10 @@
+import { priceForParty } from "@/lib/catalog-price";
+import { publicTourFilter } from "@/lib/public-catalog";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSession, ensureVerified } from "@/lib/auth";
-import { availabilityFailure, calculatePrices, dayCount } from "@/lib/rules";
+import { reservingBookingStatuses, availabilityFailure, calculatePrices, dayCount } from "@/lib/rules";
 import { errorResponse } from "@/lib/http";
 import { assertSameOrigin } from "@/lib/security";
 import { createBookingWithAudit } from "@/lib/booking-creation";
@@ -39,7 +41,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       });
       if (selected.count !== 1) throw new Error("Conflict: This suggestion was already selected.");
 
-      const tour = tourId ? await tx.tour.findUnique({ where: { id: tourId } }) : null;
+      const tour = tourId ? await tx.tour.findFirst({ where: { ...publicTourFilter(), currency: "USD", id: tourId } }) : null;
       if (tourId && (!tour || tour.agencyId !== suggestion.guide.agencyId || !tour.isActive)) throw new Error("The tour must belong to the selected guide's agency.");
       const failure = availabilityFailure(
         suggestion.guide.workingDays.map((day) => day.weekday),
@@ -49,12 +51,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       );
       if (failure) throw new Error(failure);
       const conflict = await tx.booking.findFirst({
-        where: { guideId: suggestion.guideId, status: "CONFIRMED", startDate: { lte: suggestion.request.endDate }, endDate: { gte: suggestion.request.startDate } },
+        where: { guideId: suggestion.guideId, status: { in: reservingBookingStatuses }, startDate: { lte: suggestion.request.endDate }, endDate: { gte: suggestion.request.startDate } },
         select: { id: true },
       });
-      if (conflict) throw new Error("The guide has a confirmed booking during these dates.");
+      if (conflict) throw new Error("Conflict: The guide has a pending or confirmed booking during these dates.");
 
-      const prices = calculatePrices(suggestion.guide.pricePerDay, tour?.price ?? 0, dayCount(suggestion.request.startDate, suggestion.request.endDate));
+      const prices = calculatePrices(suggestion.guide.pricePerDay, tour?.price && tour.pricingModel ? priceForParty(tour.price, tour.pricingModel, suggestion.request.groupSize) : 0, dayCount(suggestion.request.startDate, suggestion.request.endDate));
       const created = await createBookingWithAudit(
         tx,
         {

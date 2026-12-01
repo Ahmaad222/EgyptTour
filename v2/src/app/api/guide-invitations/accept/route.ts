@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession, hashToken } from "@/lib/auth";
+import { ownedGuide } from "@/lib/guide-ownership";
 import { prisma } from "@/lib/prisma";
 import { errorResponse } from "@/lib/http";
 import { assertSameOrigin, rateLimit } from "@/lib/security";
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
         });
         if (claimed.count !== 1) throw new Error("INVITATION_CLAIM_FAILED");
 
-        const existingProfile = await tx.guideProfile.findUnique({ where: { userId: session.id }, select: { id: true } });
+        const existingProfile = await ownedGuide(tx, session.id);
         if (existingProfile && existingProfile.id !== invitation.guideId) {
           await tx.$queryRaw`SELECT "id" FROM "GuideProfile" WHERE "id" = ${existingProfile.id} FOR UPDATE`;
           const profile = await tx.guideProfile.findUnique({
@@ -86,9 +87,10 @@ export async function POST(request: Request) {
           data: { userId: session.id, agencyId: invitation.agencyId },
         });
         if (linked.count !== 1) throw new Error("GUIDE_PROFILE_UNAVAILABLE");
-      });
+      }, { isolationLevel: "Serializable" });
     } catch (linkError) {
       const reason = linkError instanceof Error ? linkError.message : "";
+      if (reason.startsWith("Conflict:")) return errorResponse(linkError);
       if (reason === "GUIDE_PROFILE_NOT_EMPTY") {
         return NextResponse.json({ error: "Your account already has a guide profile with saved details. Contact the platform administrator to link it safely." }, { status: 409 });
       }

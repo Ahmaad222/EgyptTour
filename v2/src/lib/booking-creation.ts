@@ -1,3 +1,4 @@
+import { publicTourFields } from "./public-catalog";
 import type { Prisma } from "@prisma/client";
 
 export type BookingCreationSource = "DIRECT" | "GUIDE_SUGGESTION";
@@ -22,7 +23,7 @@ export async function createBookingWithAudit(
 ) {
   const booking = await tx.booking.create({
     data,
-    include: { guide: true, tour: true, agency: true },
+    include: { guide: true, tour: { select: publicTourFields }, agency: true },
   });
 
   if (audit.notifications?.length) {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { ownedGuide } from "@/lib/guide-ownership";
 import { prisma } from "@/lib/prisma";
 import { errorResponse } from "@/lib/http";
 import { assertSameOrigin } from "@/lib/security";
@@ -12,7 +13,7 @@ export async function POST(request: Request) {
     const session = await getSession();
     if (!session) throw new Error("Unauthorized");
     if (session.accountType !== "GUIDE") throw new Error("This workspace is available to tour guides only.");
-    const guide = await prisma.guideProfile.findUnique({ where: { userId: session.id }, select: { id: true } });
+    const guide = await ownedGuide(prisma, session.id);
     if (!guide) throw new Error("Guide profile not found.");
     const formData = await request.formData();
     const file = formData.get("file");

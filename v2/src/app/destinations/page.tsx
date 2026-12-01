@@ -12,7 +12,7 @@ export default async function DestinationsPage() {
   await connection();
   let places: Awaited<ReturnType<typeof prisma.destination.findMany>> = [];
   let available = true;
-  try { places = await prisma.destination.findMany({ orderBy: [{ city: "asc" }, { name: "asc" }] }); }
+  try { places = await prisma.destination.findMany({ where: { isActive: true }, orderBy: [{ city: "asc" }, { name: "asc" }] }); }
   catch { available = false; }
   const regions = regionOrder.map((city) => ({ city, places: places.filter((place) => place.city === city) })).filter((region) => region.places.length > 0);
   const featured = places.find((place) => place.slug === "aswan-the-nile") ?? places[0];

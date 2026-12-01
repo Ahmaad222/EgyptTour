@@ -9,7 +9,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]],
-  outputDir: "test-results",
+  outputDir: "test-results/browser",
   use: {
     baseURL: "http://localhost:3100",
     // Auth links contain one-time tokens in their query string; keep request URLs and bodies out of traces.

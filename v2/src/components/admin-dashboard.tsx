@@ -70,7 +70,7 @@ export function AdminDashboard({ user, data, loading, error, notice, busyId, onR
   const activeUsers = users.filter((item) => item.isActive).length;
   const approvedAgencies = agencies.filter((item) => item.status === "APPROVED").length;
   const approvedGuides = guides.filter((item) => item.status === "APPROVED").length;
-  const pipeline = ["PENDING_AGENCY", "CONFIRMED", "COMPLETED", "REJECTED", "CANCELLED"].map((status) => ({ status, count: bookings.filter((item) => item.status === status).length }));
+  const pipeline = ["PENDING_AGENCY", "CONFIRMED", "COMPLETED", "REJECTED", "CANCELLED", "EXPIRED"].map((status) => ({ status, count: bookings.filter((item) => item.status === status).length }));
   const maxPipeline = Math.max(1, ...pipeline.map((item) => item.count));
   const firstName = user.name.trim().split(/\s+/)[0] || "Administrator";
   const pendingReviewCount = pendingAgencies.length + pendingGuides.length;
@@ -88,6 +88,7 @@ export function AdminDashboard({ user, data, loading, error, notice, busyId, onR
           <a href="#admin-users" className="admin-nav__link"><span aria-hidden="true">♙</span>Users</a>
           <a href="#admin-activity" className="admin-nav__link"><span aria-hidden="true">◷</span>Audit trail</a>
           <div className="admin-nav__divider" />
+          <Link href="/admin/catalog" className="admin-nav__link">Catalog</Link>
           <Link href="/admin/guides/invite" className="admin-nav__link"><span aria-hidden="true">✉</span>Invite a guide</Link>
         </nav>
         <div className="admin-sidebar__bottom">

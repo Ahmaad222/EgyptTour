@@ -1,54 +1,45 @@
-import { PrismaClient, PlatformRole, AgencyMemberRole, AgencyStatus, GuideStatus } from "@prisma/client";
+import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { DESTINATIONS, TOURS } from "../src/data/destinations";
-const prisma = new PrismaClient();
-const DEMO_PASSWORD = "Demo-12345!"; // Local-only demo credentials; never used in production.
-const agencies = [
-  { slug: "nile-horizon-tours", name: "Nile Horizon Tours", city: "Luxor", email: "owner@nilehorizon.local", status: AgencyStatus.APPROVED },
-  { slug: "pharaohs-path", name: "Pharaoh’s Path", city: "Cairo & Giza", email: "owner@pharaohspath.local", status: AgencyStatus.APPROVED },
-  { slug: "nubian-gate-travel", name: "Nubian Gate Travel", city: "Aswan", email: "owner@nubiangate.local", status: AgencyStatus.APPROVED },
-  { slug: "delta-discovery", name: "Delta Discovery", city: "Cairo & Giza", email: "owner@deltadiscovery.local", status: AgencyStatus.PENDING },
-];
-const guides = [
-  { agency: "nile-horizon-tours", name: "Mariam Hassan", languages: ["English", "French"], cities: ["Cairo & Giza", "Luxor"], price: "80.00", years: 9, bio: "Egyptologist who makes Pharaonic history easy to follow." },
-  { agency: "nile-horizon-tours", name: "Omar Fathy", languages: ["English", "German"], cities: ["Luxor", "Aswan", "Nile cruises"], price: "75.00", years: 12, bio: "Nile cruise specialist with 12 years on the river." },
-  { agency: "pharaohs-path", name: "Hossam Adel", languages: ["English", "Spanish"], cities: ["Cairo & Giza", "Upper Egypt"], price: "70.00", years: 7, bio: "Pyramids, Saqqara and Old Cairo at a relaxed pace." },
-  { agency: "pharaohs-path", name: "Laila Samir", languages: ["English", "Italian", "Arabic"], cities: ["Luxor", "Upper Egypt"], price: "85.00", years: 10, bio: "Temples and tombs of Upper Egypt, great with families." },
-  { agency: "nubian-gate-travel", name: "Ahmed Abdel-Nour", languages: ["English", "Arabic"], cities: ["Aswan", "Nile cruises"], price: "65.00", years: 8, bio: "Born in Aswan, shares Nubian culture and food." },
-  { agency: "nubian-gate-travel", name: "Salma Youssef", languages: ["English", "Russian"], cities: ["Cairo & Giza", "Aswan"], price: "72.00", years: 5, bio: "Photography-friendly tours at quiet hours." },
-];
-const tourAgency: Record<string,string> = { "Cairo & Giza":"pharaohs-path", "Upper Egypt":"pharaohs-path", Luxor:"nile-horizon-tours", "Nile cruises":"nile-horizon-tours", Aswan:"nubian-gate-travel" };
-const slugify=(s:string)=>s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+import { createDemoFixtures, initializeDestinations, provisionFirstAdmin } from "./seed-operations";
+
+import { demoDatabaseUrl } from "../scripts/test-database-safety.mjs";
+
 async function main() {
-  const isProd = process.env.NODE_ENV === "production";
-  const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase(); const password = process.env.SEED_ADMIN_PASSWORD;
-  if (!email || !password) throw new Error("Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD before seeding.");
-  if (isProd && password.length < 12) throw new Error("Production Super Admin password must contain at least 12 characters.");
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing && existing.platformRole !== PlatformRole.SUPER_ADMIN) throw new Error(`${email} already belongs to a normal user. Seed will not promote that account.`);
-  if (!existing) await prisma.user.create({ data: { email, name: "Platform Admin", platformRole: PlatformRole.SUPER_ADMIN, passwordHash: await bcrypt.hash(password, 12), emailVerifiedAt: new Date() } });
-  // Remove the retired combined record; Dendera and Abydos now have separate brochures.
-  await prisma.destination.deleteMany({ where: { slug: "dendera-abydos" } });
-  for (const d of DESTINATIONS) {
-    const slug = slugify(d.name);
-    await prisma.destination.upsert({ where: { slug }, update: { city: d.city, name: d.name, description: d.description }, create: { slug, ...d } });
+  const args = process.argv.slice(2);
+  const mode = args[0];
+  if (args.length > 1 || (mode && mode !== "--demo" && mode !== "--first-admin")) {
+    throw new Error("Expected no arguments, --demo, or --first-admin.");
   }
-  if (isProd || process.env.SEED_DEMO !== "true") return;
-  const demoHash = await bcrypt.hash(DEMO_PASSWORD, 12); const ids: Record<string,string> = {};
-  for (const a of agencies) {
-    const agency = await prisma.agency.upsert({ where: { slug: a.slug }, update: {}, create: { ...a, phone: "+20 100 000 0000", address: `${a.city}, Egypt`, licenseNumber: `LIC-${a.slug.toUpperCase().replace(/-/g, "").slice(0,6)}`, approvedAt: a.status === "APPROVED" ? new Date() : null } });
-    ids[a.slug]=agency.id;
-    const owner=await prisma.user.upsert({where:{email:a.email},update:{},create:{email:a.email,name:`${a.name} owner`,passwordHash:demoHash,emailVerifiedAt:new Date()}});
-    await prisma.agencyMember.upsert({where:{userId_agencyId:{userId:owner.id,agencyId:agency.id}},update:{},create:{userId:owner.id,agencyId:agency.id,role:AgencyMemberRole.OWNER}});
+  // Validate the actual datasource before constructing a client or initializing destinations.
+  const databaseUrl = mode === "--demo" ? demoDatabaseUrl(process.env) : undefined;
+  if (!mode && process.env.SEED_DEMO === "true") {
+    throw new Error("Use the explicit --demo command for authorized test fixtures.");
   }
-  const staff=await prisma.user.upsert({where:{email:"staff@nilehorizon.local"},update:{},create:{email:"staff@nilehorizon.local",name:"Nile Horizon staff",passwordHash:demoHash,emailVerifiedAt:new Date()}});
-  await prisma.agencyMember.upsert({where:{userId_agencyId:{userId:staff.id,agencyId:ids["nile-horizon-tours"]}},update:{},create:{userId:staff.id,agencyId:ids["nile-horizon-tours"],role:AgencyMemberRole.STAFF}});
-  for (const g of guides) {
-    const agencyId=ids[g.agency]; let guide=await prisma.guideProfile.findFirst({where:{agencyId,name:g.name}});
-    if(!guide) guide=await prisma.guideProfile.create({data:{agencyId,name:g.name,bio:g.bio,yearsExperience:g.years,languages:g.languages,cities:g.cities,pricePerDay:g.price,currency:"USD",status:GuideStatus.APPROVED}});
-    await prisma.guideWorkingDay.createMany({data:[0,1,2,3,4,5,6].map(weekday=>({guideId:guide!.id,weekday})),skipDuplicates:true});
+  const prisma = new PrismaClient(databaseUrl ? { datasourceUrl: databaseUrl } : undefined);
+  try {
+    if (mode === "--first-admin") {
+      const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+      const password = process.env.SEED_ADMIN_PASSWORD;
+      if (!email || !password || (process.env.NODE_ENV === "production" && password.length < 12)) {
+        throw new Error("Configure a valid first-admin identity and password.");
+      }
+      const hash = await bcrypt.hash(password, 12);
+      await prisma.$transaction(tx => provisionFirstAdmin(tx, email, hash), { isolationLevel: "Serializable" });
+    } else if (mode === "--demo") {
+      const hash = await bcrypt.hash(process.env.SEED_DEMO_PASSWORD || "Demo-12345!", 12);
+      await prisma.$transaction(async tx => {
+        await initializeDestinations(tx);
+        await createDemoFixtures(tx, hash);
+      }, { isolationLevel: "Serializable" });
+    } else {
+      await initializeDestinations(prisma);
+    }
+  } finally {
+    await prisma.$disconnect();
   }
-  for(const t of TOURS){const agencyId=ids[tourAgency[t.city]];const slug=slugify(t.name);const match=t.duration.match(/(\d+) nights?/);const durationDays=match?Number(match[1])+1:1;await prisma.tour.upsert({where:{agencyId_slug:{agencyId,slug}},update:{},create:{agencyId,slug,city:t.city,kind:t.kind,name:t.name,description:t.description,price:t.priceUsd,currency:"USD",duration:t.duration,durationDays}});}
-  await prisma.user.upsert({where:{email:"emma@tourist.local"},update:{},create:{email:"emma@tourist.local",name:"Emma Clarke",nationality:"United Kingdom",passwordHash:demoHash,emailVerifiedAt:new Date()}});
 }
-main().then(()=>console.log("Seed finished.")).catch((e)=>{console.error(e);process.exit(1);}).finally(()=>prisma.$disconnect());
+
+main().catch(() => {
+  console.error("Initialization failed. Check the selected mode, target, and provisioning settings.");
+  process.exitCode = 1;
+});

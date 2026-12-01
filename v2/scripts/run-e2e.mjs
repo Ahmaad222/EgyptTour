@@ -4,7 +4,7 @@ import { delimiter, resolve } from "node:path";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { withRequiredTestDatabase } from "./test-database-safety.mjs";
+import { demoDatabaseUrl, withRequiredTestDatabase } from "./test-database-safety.mjs";
 
 async function runE2E() {
   await withRequiredTestDatabase(process.env, async (databaseUrl) => {
@@ -27,9 +27,11 @@ async function runE2E() {
       SEED_DEMO: "true",
     };
 
+    demoDatabaseUrl(env);
     const commands = [
       ["node_modules/prisma/build/index.js", "migrate", "deploy"],
-      ["node_modules/prisma/build/index.js", "db", "seed"],
+      ["node_modules/prisma/build/index.js", "db", "seed", "--", "--first-admin"],
+      ["node_modules/prisma/build/index.js", "db", "seed", "--", "--demo"],
       ["node_modules/next/dist/bin/next", "build"],
       ["node_modules/@playwright/test/cli.js", "test", "--config=playwright.config.ts"],
     ];

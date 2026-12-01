@@ -58,9 +58,9 @@ If you need to recreate an initial migration from a fresh schema, use `npx prism
 ## Account access and seed data
 
 - Public registration supports **Tourist** and **Tour Guide** accounts only. Agency registration remains separate.
-- Platform administrators sign in at `/admin/login`. There is no public admin registration. Provision the first administrator with `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`; production passwords must be at least 12 characters.
+- Platform administrators sign in at `/admin/login`. There is no public admin registration. Run `npx prisma db seed -- --first-admin` explicitly to provision the first administrator with `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`; production passwords must be at least 12 characters.
 - Production administrator sign-in uses a second email code by default (`ADMIN_EMAIL_OTP_REQUIRED=true`). Preview keeps this off by default until Preview email credentials are configured.
-- Demo accounts are disabled by default (`SEED_DEMO=false`). Set `SEED_DEMO=true` only in an isolated local/test database when demo fixtures are explicitly needed. The seed does not remove existing user accounts.
+- Ordinary `npx prisma db seed` inserts missing destinations only. Demo fixtures require `npx prisma db seed -- --demo`, `SEED_DEMO=true`, and identical application and test URLs for the dedicated local disposable test database. Existing fixture identities and agency trees are skipped.
 
 ## Transactional email and account security
 

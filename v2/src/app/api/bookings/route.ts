@@ -1,3 +1,5 @@
+import { priceForParty } from "@/lib/catalog-price";
+import { publicTourFilter } from "@/lib/public-catalog";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -37,14 +39,14 @@ export async function POST(request: Request) {
     }
     const agency = guide.agency;
     const agencyId = guide.agencyId;
-    const tour = input.tourId ? await prisma.tour.findUnique({ where: { id: input.tourId } }) : null;
+    const tour = input.tourId ? await prisma.tour.findFirst({ where: { ...publicTourFilter(), currency: "USD", id: input.tourId } }) : null;
     if (input.tourId && (!tour || !tour.isActive || tour.agencyId !== guide.agencyId)) throw new Error("The selected tour must be active and offered by the guide's agency.");
     if (input.guideSuggestionId) {
       const suggestion = await prisma.guideSuggestion.findUnique({ where: { id: input.guideSuggestionId }, include: { request: true } });
       if (!suggestion || suggestion.guideId !== guide.id || suggestion.request.touristId !== session.id || suggestion.request.startDate.getTime() !== start.getTime() || suggestion.request.endDate.getTime() !== end.getTime() || suggestion.request.status !== "CHOSEN") throw new Error("Invalid guide suggestion selection.");
     }
     await assertGuideAvailable(guide.id, start, end);
-    const { guidePrice, tourPrice, estimatedPrice } = calculatePrices(guide.pricePerDay, tour?.price ?? 0, dayCount(start, end));
+    const { guidePrice, tourPrice, estimatedPrice } = calculatePrices(guide.pricePerDay, tour?.price && tour.pricingModel ? priceForParty(tour.price, tour.pricingModel, input.groupSize) : 0, dayCount(start, end));
     const booking = await prisma.$transaction((tx) => createBookingWithAudit(tx, {
       touristId: session.id,
       guideId: guide.id,

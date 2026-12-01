@@ -4,7 +4,7 @@ import { getPlaceImage, getTourImage, type PlaceLike } from "@/lib/place-imagery
 
 export type DestinationCardData = { id: string; slug: string; city: string; name: string; description: string };
 export type GuideCardData = { id: string; name: string; bio: string; cities: string[]; languages: string[]; yearsExperience: number; pricePerDay: unknown; agency: { name: string } | null };
-export type TourCardData = { id: string; name: string; description: string; city: string; kind: string; duration: string; durationDays?: number; price: unknown; agency: { name: string } };
+export type TourCardData = { id: string; name: string; description: string; city: string | null; kind: string | null; duration: string | null; durationDays?: number | null; price: unknown; imagePath?: string | null; pricingModel?: string | null; currency?: string | null; agency: { name: string } | null };
 
 export function SectionHeading({ eyebrow, title, href, linkLabel }: { eyebrow: string; title: string; href?: string; linkLabel?: string }) {
   return <div className="section-heading"><div><p className="eyebrow">{eyebrow}</p><h2>{title}</h2></div>{href && linkLabel && <Link className="text-link" href={href}>{linkLabel}<span aria-hidden="true">↗</span></Link>}</div>;
@@ -51,8 +51,8 @@ export function TourCard({ tour }: { tour: TourCardData }) {
       <span className="tour-card__kicker">{tour.city} <span aria-hidden="true">·</span> {tour.kind === "CRUISE" ? "Nile cruise" : "Local experience"}</span>
       <strong>{tour.name}</strong>
       <span className="tour-card__description">{tour.description}</span>
-      <span className="tour-card__meta">{tour.duration} <span aria-hidden="true">·</span> {tour.agency.name}</span>
-      <span className="tour-card__bottom"><span className="tour-card__price">${Number(tour.price).toFixed(0)} <small>USD · fixed tour price</small></span><span aria-hidden="true">↗</span></span>
+      <span className="tour-card__meta">{tour.duration} <span aria-hidden="true">·</span> {tour.agency?.name}</span>
+      <span className="tour-card__bottom"><span className="tour-card__price">{Number(tour.price).toFixed(2)} <small>{tour.currency} · {tour.pricingModel === "PER_PERSON" ? "per person" : "per group"}</small></span><span aria-hidden="true">↗</span></span>
     </span>
   </Link>;
 }

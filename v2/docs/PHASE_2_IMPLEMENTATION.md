@@ -7,7 +7,7 @@
 - Destination cards open the destination's own brochure page.
 - Added an `Aswan & the Nile` destination record.
 - Split the previous `Dendera & Abydos` combined record into `Dendera Temple` and `Abydos Temple`.
-- The seed removes only the old `dendera-abydos` destination row as part of that catalogue split; it does not delete users, agencies, guides, tours or bookings.
+- Ordinary initialization inserts missing destination slugs. It preserves the earlier `dendera-abydos` row and existing brochure content.
 
 ### Destination brochures
 - Each destination record resolves to a brochure with an overview, highlights, best-time guidance, suggested visit length, practical tips and related destinations.

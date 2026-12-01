@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { ownedGuide } from "@/lib/guide-ownership";
 import { prisma } from "@/lib/prisma";
 import { getSession, hashToken, randomToken } from "@/lib/auth";
 import { errorResponse } from "@/lib/http";
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "The invited email already belongs to an account that is not a tour guide." }, { status: 409 });
     }
     if (existingUser) {
-      const linkedProfile = await prisma.guideProfile.findUnique({ where: { userId: existingUser.id }, select: { id: true } });
+      const linkedProfile = await ownedGuide(prisma, existingUser.id);
       if (linkedProfile && linkedProfile.id !== guide.id) {
         return NextResponse.json({ error: "This account is already linked to another guide profile." }, { status: 409 });
       }

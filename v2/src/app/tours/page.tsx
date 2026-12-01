@@ -1,3 +1,4 @@
+import { publicTourFilter } from "@/lib/public-catalog";
 import Link from "next/link";
 import { Prisma } from "@prisma/client";
 import { connection } from "next/server";
@@ -11,12 +12,12 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
   await connection();
   const { city } = await searchParams;
   let tours: Prisma.TourGetPayload<{ include: { agency: true } }>[] = [];
-  let cities: { city: string }[] = [];
+  let cities: { city: string | null }[] = [];
   let available = true;
   try {
     [tours, cities] = await Promise.all([
-      prisma.tour.findMany({ where: { isActive: true, agency: { status: "APPROVED" }, ...(city ? { city } : {}) }, include: { agency: true }, orderBy: [{ city: "asc" }, { name: "asc" }] }),
-      prisma.tour.findMany({ where: { isActive: true, agency: { status: "APPROVED" } }, distinct: ["city"], select: { city: true }, orderBy: { city: "asc" } }),
+      prisma.tour.findMany({ where: { ...publicTourFilter(), ...(city ? { city } : {}) }, include: { agency: true }, orderBy: [{ city: "asc" }, { name: "asc" }] }),
+      prisma.tour.findMany({ where: { ...publicTourFilter() }, distinct: ["city"], select: { city: true }, orderBy: { city: "asc" } }),
     ]);
   } catch { available = false; }
   if (city && !cities.some((item) => item.city === city)) cities.unshift({ city });
@@ -26,7 +27,7 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
     <main className="page-shell page-shell--wide">
       <div className="page-intro-block"><p className="eyebrow">CURATED BY LOCAL AGENCIES</p><h1 className="page-title">Journeys with a sense of place.</h1><p className="page-intro">Explore private journeys and Nile cruises from local Egyptian agencies.</p></div>
       <form className="filter-panel filter-panel--compact" action="/tours" method="get">
-        <label><span>DESTINATION</span><select name="city" defaultValue={city ?? ""}><option value="">All destinations</option>{cities.map((item) => <option key={item.city} value={item.city}>{item.city}</option>)}</select></label>
+        <label><span>DESTINATION</span><select name="city" defaultValue={city ?? ""}><option value="">All destinations</option>{cities.filter(item => item.city).map((item) => <option key={item.city} value={item.city ?? ""}>{item.city}</option>)}</select></label>
         <button className="button button-dark" type="submit">Apply filter <span aria-hidden="true">↗</span></button>
         {city && <Link className="filter-reset" href="/tours">Clear filter</Link>}
       </form>

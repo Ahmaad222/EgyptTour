@@ -73,7 +73,7 @@ export function GuideDashboard({ user, data, loading, error, onRefresh, onLogout
   const today = cairoDateString();
   const bookings = guide?.bookings ?? [];
   const activeBookings = bookings
-    .filter((booking) => dateOnly(booking.endDate) >= today && !["CANCELLED", "REJECTED"].includes(booking.status))
+    .filter((booking) => dateOnly(booking.endDate) >= today && ["PENDING_AGENCY", "CONFIRMED"].includes(booking.status))
     .sort((a, b) => dateOnly(a.startDate).localeCompare(dateOnly(b.startDate)));
   const pendingBookings = bookings.filter((booking) => booking.status === "PENDING_AGENCY").length;
   const workingDaySet = new Set(guide?.workingDays.map((day) => day.weekday) ?? []);

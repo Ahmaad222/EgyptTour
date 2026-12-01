@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
+import { ownedGuide, singleOwnedGuide } from "@/lib/guide-ownership";
 import { prisma } from "@/lib/prisma";
 import { errorResponse } from "@/lib/http";
 import { assertSameOrigin } from "@/lib/security";
@@ -18,7 +19,8 @@ export async function GET() {
     const session = await getSession();
     if (!session) throw new Error("Unauthorized");
     if (session.accountType !== "GUIDE") throw new Error("This workspace is available to tour guides only.");
-    const guide = await prisma.guideProfile.findUnique({
+    const guide = singleOwnedGuide(await prisma.guideProfile.findMany({
+      take: 2,
       where: { userId: session.id },
       include: {
         documents: { select: { id: true, type: true, fileName: true, createdAt: true }, orderBy: { createdAt: "desc" } },
@@ -34,7 +36,7 @@ export async function GET() {
           take: 30,
         },
       },
-    });
+    }));
     if (!guide) throw new Error("Your guide profile has not been created yet. Contact the platform team.");
     return NextResponse.json({ guide });
   } catch (error) {
@@ -49,8 +51,10 @@ export async function PATCH(request: Request) {
     if (!session) throw new Error("Unauthorized");
     if (session.accountType !== "GUIDE") throw new Error("This workspace is available to tour guides only.");
     const data = guideSchema.parse(await request.json());
+    const owner = await ownedGuide(prisma, session.id);
+    if (!owner) throw new Error("Guide profile not found.");
     const guide = await prisma.guideProfile.update({
-      where: { userId: session.id },
+      where: { id: owner.id, userId: session.id },
       data: {
         ...data,
         ...(data.pricePerDay !== undefined ? { pricePerDay: data.pricePerDay } : {}),

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getSession, ensureVerified } from "@/lib/auth";
 import { errorResponse } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
-import { availabilityFailure } from "@/lib/rules";
+import { reservingBookingStatuses, availabilityFailure } from "@/lib/rules";
 import { isAfterCairoDate, isBeforeCairoDate } from "@/lib/dates";
 import { assertSameOrigin } from "@/lib/security";
 
@@ -63,10 +63,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         );
         if (failure) throw new Error(failure);
         const conflict = await tx.booking.findFirst({
-          where: { id: { not: id }, guideId: current.guideId, status: "CONFIRMED", startDate: { lte: current.endDate }, endDate: { gte: current.startDate } },
+          where: { id: { not: id }, guideId: current.guideId, status: { in: reservingBookingStatuses }, startDate: { lte: current.endDate }, endDate: { gte: current.startDate } },
           select: { id: true },
         });
-        if (conflict) throw new Error("Conflict: The guide has a confirmed booking during these dates.");
+        if (conflict) throw new Error("Conflict: The guide has a pending or confirmed booking during these dates.");
         const finalPrice = new Prisma.Decimal(input.finalPrice.toFixed(2));
         const changed = await tx.booking.updateMany({
           where: { id, status: "PENDING_AGENCY" },

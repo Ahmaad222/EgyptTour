@@ -1,3 +1,4 @@
+// PostgreSQL checks, partial unique indexes and GiST exclusions are managed by the checked-in SQL migrations.
 generator client {
   provider = "prisma-client-js"
 }
@@ -7,105 +8,42 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum PlatformRole {
-  SUPER_ADMIN
-  USER
-}
-
-enum AccountType {
-  TOURIST
-  GUIDE
-  AGENCY
-}
-
-enum AgencyMemberRole {
-  OWNER
-  STAFF
-}
-
-enum AgencyStatus {
-  PENDING
-  APPROVED
-  REJECTED
-  SUSPENDED
-}
-
-enum GuideStatus {
-  PENDING
-  APPROVED
-  REJECTED
-  SUSPENDED
-}
-
-enum BookingStatus {
-  PENDING_AGENCY
-  CONFIRMED
-  REJECTED
-  CANCELLED
-  COMPLETED
-}
-
-enum RequestStatus {
-  OPEN
-  SUGGESTED
-  CHOSEN
-  CLOSED
-}
-
-enum DocumentType {
-  CV
-  LICENSE
-  CERTIFICATE
-  PHOTO
-}
-
-enum AgencyDocumentType {
-  LICENSE
-  COMMERCIAL_REGISTER
-  TAX_CARD
-  OTHER
-}
-
-enum TourKind {
-  TOUR
-  CRUISE
-}
-
-enum AuthTokenType {
-  EMAIL_VERIFY
-  PASSWORD_RESET
-  EMAIL_CHANGE
-}
-
 model User {
-  id                String         @id @default(cuid())
-  email             String         @unique
-  pendingEmail      String?        @unique
-  passwordHash      String
-  name              String
-  phone             String?
-  nationality       String?
-  platformRole      PlatformRole   @default(USER)
-  accountType       AccountType    @default(TOURIST)
-  emailVerifiedAt   DateTime?
-  isActive          Boolean        @default(true)
-  createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
-  memberships       AgencyMember[]
-  profile           UserProfile?
-  languages         UserLanguage[]
-  guideProfile      GuideProfile?
-  bookings          Booking[]      @relation("TouristBookings")
-  guideRequests     GuideRequest[]
-  favorites         Favorite[]
-  notifications     Notification[]
-  authTokens        AuthToken[]
-  sessions          Session[]
-  auditLogs         AuditLog[]     @relation("AuditActor")
-  bookingsResponded Booking[]      @relation("BookingResponder")
-  bookingsCancelled Booking[]      @relation("BookingCanceller")
-  guideInvitationsCreated GuideInvitation[] @relation("GuideInvitationCreator")
-  guideInvitationsAccepted GuideInvitation[] @relation("GuideInvitationAcceptor")
+  id                         String              @id @default(cuid())
+  email                      String              @unique
+  passwordHash               String
+  name                       String
+  phone                      String?
+  nationality                String?
+  platformRole               PlatformRole        @default(USER)
+  emailVerifiedAt            DateTime?
+  isActive                   Boolean             @default(true)
+  createdAt                  DateTime            @default(now())
+  updatedAt                  DateTime            @updatedAt
+  accountType                AccountType         @default(TOURIST)
+  pendingEmail               String?             @unique
+  memberships                AgencyMember[]
+  auditLogs                  AuditLog[]          @relation("AuditActor")
+  authTokens                 AuthToken[]
+  bookingsCancelled          Booking[]           @relation("BookingCanceller")
+  bookingsResponded          Booking[]           @relation("BookingResponder")
+  bookings                   Booking[]           @relation("TouristBookings")
+  customTripRequests         CustomTripRequest[]
+  driverInvitationsAccepted  DriverInvitation[]  @relation("DriverInvitation_acceptedByUserIdToUser")
+  driverInvitationsCreated   DriverInvitation[]  @relation("DriverInvitation_createdByUserIdToUser")
+  driverProfiles             DriverProfile[]
+  favorites                  Favorite[]
+  guideInvitationsAccepted   GuideInvitation[]   @relation("GuideInvitationAcceptor")
+  guideInvitationsCreated    GuideInvitation[]   @relation("GuideInvitationCreator")
+  guideProfiles              GuideProfile[]
+  guideRequests              GuideRequest[]
+  notifications              Notification[]
+  sessions                   Session[]
+  transportBookingsCancelled TransportBooking[]  @relation("TransportBooking_cancelledByUserIdToUser")
+  transportBookingsResponded TransportBooking[]  @relation("TransportBooking_respondedByUserIdToUser")
+  transportBookings          TransportBooking[]  @relation("TransportBooking_touristIdToUser")
+  languages                  UserLanguage[]
+  profile                    UserProfile?
 }
 
 model Session {
@@ -126,8 +64,8 @@ model AuthToken {
   tokenHash String        @unique
   expiresAt DateTime
   usedAt    DateTime?
-  attempts  Int           @default(0)
   createdAt DateTime      @default(now())
+  attempts  Int           @default(0)
   user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, type])
@@ -137,7 +75,6 @@ model UserProfile {
   id              String    @id @default(cuid())
   userId          String    @unique
   country         String?
-  ageYears        Int?      @db.SmallInt
   dateOfBirth     DateTime? @db.Date
   gender          String?
   maritalStatus   String?
@@ -149,7 +86,8 @@ model UserProfile {
   avatarFileName  String?
   avatarUpdatedAt DateTime?
   createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  updatedAt       DateTime  @default(now()) @updatedAt
+  ageYears        Int?      @db.SmallInt
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
@@ -166,27 +104,35 @@ model UserLanguage {
 }
 
 model Agency {
-  id            String           @id @default(cuid())
-  name          String
-  slug          String           @unique
-  description   String?
-  email         String
-  phone         String
-  address       String
-  city          String
-  licenseNumber String
-  logoKey       String?
-  status        AgencyStatus     @default(PENDING)
-  approvedAt    DateTime?
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
-  members       AgencyMember[]
-  guides        GuideProfile[]
-  tours         Tour[]
-  bookings      Booking[]
-  documents     AgencyDocument[]
-  auditLogs     AuditLog[]
-  guideInvitations GuideInvitation[]
+  id                 String              @id @default(cuid())
+  name               String
+  slug               String              @unique
+  description        String?
+  email              String
+  phone              String
+  address            String
+  city               String
+  licenseNumber      String
+  logoKey            String?
+  status             AgencyStatus        @default(PENDING)
+  approvedAt         DateTime?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  providerType       ProviderType        @default(AGENCY)
+  documents          AgencyDocument[]
+  members            AgencyMember[]
+  auditLogs          AuditLog[]
+  bookings           Booking[]
+  commissionEntries  CommissionEntry[]
+  customTripRequests CustomTripRequest[]
+  driverInvitations  DriverInvitation[]
+  driverProfiles     DriverProfile[]
+  guideInvitations   GuideInvitation[]
+  guides             GuideProfile[]
+  tours              Tour[]
+  transportBookings  TransportBooking[]
+  transportOfferings TransportOffering[]
+  vehicles           Vehicle[]
 
   @@index([status, city])
 }
@@ -197,59 +143,65 @@ model AgencyMember {
   agencyId  String
   role      AgencyMemberRole @default(STAFF)
   createdAt DateTime         @default(now())
-  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   agency    Agency           @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, agencyId])
   @@index([agencyId, role])
 }
 
 model GuideProfile {
-  id                  String             @id @default(cuid())
+  id                  String              @id @default(cuid())
   agencyId            String?
-  userId              String?            @unique
   name                String
   bio                 String
   yearsExperience     Int
+  /// SQL permits NULL for both arrays. Prisma 6 has no optional scalar-list syntax.
+  /// Keep the existing database nullability until historical values have been reviewed.
   languages           String[]
   cities              String[]
-  pricePerDay         Decimal            @db.Decimal(10, 2)
-  currency            String             @default("USD")
+  pricePerDay         Decimal             @db.Decimal(10, 2)
+  currency            String              @default("USD")
   photoKey            String?
+  status              GuideStatus         @default(PENDING)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  userId              String?
   languageProficiency Json?
-  status              GuideStatus        @default(PENDING)
-  createdAt           DateTime           @default(now())
-  updatedAt           DateTime           @updatedAt
-  agency              Agency?            @relation(fields: [agencyId], references: [id], onDelete: Cascade)
-  user                User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
-  documents           Document[]
-  workingDays         GuideWorkingDay[]
-  blockedDates        GuideBlockedDate[]
   bookings            Booking[]
-  suggestions         GuideSuggestion[]
+  documents           Document[]
   favorites           Favorite[]
+  blockedDates        GuideBlockedDate[]
   invitations         GuideInvitation[]
+  agency              Agency?             @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  user                User?               @relation(fields: [userId], references: [id])
+  suggestions         GuideSuggestion[]
+  workingDays         GuideWorkingDay[]
+  transportBookings   TransportBooking[]
+  transportOfferings  TransportOffering[]
+  vehicles            Vehicle[]
 
   @@unique([id, agencyId])
   @@index([agencyId, status])
   @@index([status])
+  @@index([userId])
 }
 
 model GuideInvitation {
-  id              String       @id @default(cuid())
-  guideId         String
-  agencyId        String
-  email           String
-  tokenHash       String       @unique
-  expiresAt       DateTime
-  acceptedAt      DateTime?
+  id               String       @id @default(cuid())
+  guideId          String
+  agencyId         String
+  email            String
+  tokenHash        String       @unique
+  expiresAt        DateTime
+  acceptedAt       DateTime?
   acceptedByUserId String?
-  createdByUserId String
-  createdAt       DateTime     @default(now())
-  guide           GuideProfile @relation(fields: [guideId], references: [id], onDelete: Cascade)
-  agency          Agency       @relation(fields: [agencyId], references: [id], onDelete: Cascade)
-  acceptedBy      User?        @relation("GuideInvitationAcceptor", fields: [acceptedByUserId], references: [id], onDelete: SetNull)
-  createdBy       User         @relation("GuideInvitationCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  createdByUserId  String
+  createdAt        DateTime     @default(now())
+  acceptedBy       User?        @relation("GuideInvitationAcceptor", fields: [acceptedByUserId], references: [id])
+  agency           Agency       @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  createdBy        User         @relation("GuideInvitationCreator", fields: [createdByUserId], references: [id])
+  guide            GuideProfile @relation(fields: [guideId], references: [id], onDelete: Cascade)
 
   @@index([email, expiresAt])
   @@index([guideId, acceptedAt])
@@ -303,75 +255,126 @@ model AgencyDocument {
 }
 
 model Destination {
-  id          String @id @default(cuid())
-  slug        String @unique
-  city        String
-  name        String
-  description String
+  regionId      String?
+  catalogRegion CatalogRegion? @relation(fields: [regionId], references: [id], onDelete: SetNull)
+  attractions   Attraction[]
+  catalogTours  Tour[]
+
+  id                      String                   @id @default(cuid())
+  slug                    String                   @unique
+  city                    String
+  name                    String
+  description             String
+  region                  String                   @default("Egypt")
+  isFeatured              Boolean                  @default(false)
+  isActive                Boolean                  @default(true)
+  sortOrder               Int                      @default(0)
+  destinationTranslations DestinationTranslation[]
 
   @@index([city])
+  @@index([city, isActive])
+  @@index([region, isActive, sortOrder])
 }
 
 model Tour {
-  id           String    @id @default(cuid())
-  agencyId     String
-  slug         String
-  city         String
-  kind         TourKind
-  name         String
-  description  String
-  price        Decimal   @db.Decimal(10, 2)
-  currency     String    @default("USD")
-  duration     String
-  durationDays Int       @default(1)
-  isActive     Boolean   @default(true)
-  agency       Agency    @relation(fields: [agencyId], references: [id], onDelete: Cascade)
-  bookings     Booking[]
+  reviewStatus         CatalogStatus         @default(DRAFT)
+  destinationId        String?
+  categoryId           String?
+  destination          Destination?          @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  catalogCategory      TourCategory?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  variants             TourVariant[]
+  benchmarks           CompetitorBenchmark[]
+  guideLanguages       String[]              @default([])
+  pickupInfo           String?
+  imagePath            String?
+  imageRights          String?
+  availabilityReviewed Boolean               @default(false)
+  validFrom            DateTime?             @db.Date
+  validUntil           DateTime?             @db.Date
+  priceApproved        Boolean               @default(false)
+
+  id                 String              @id @default(cuid())
+  agencyId           String?
+  slug               String
+  city               String?
+  kind               TourKind?
+  name               String
+  description        String
+  price              Decimal?            @db.Decimal(10, 2)
+  currency           String?             @default("USD")
+  duration           String?
+  durationDays       Int?                @default(1)
+  isActive           Boolean             @default(true)
+  category           String?             @default("Culture & History")
+  pricingModel       TourPricingModel?   @default(PER_GROUP)
+  maxPartySize       Int?                @default(8)
+  meetingPoint       String?
+  included           String[]            @default([])
+  excluded           String[]            @default([])
+  cancellationPolicy String?
+  isPrivate          Boolean?            @default(true)
+  bookings           Booking[]
+  agency             Agency?             @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  tourItineraryStops TourItineraryStop[]
+  tourTranslations   TourTranslation[]
 
   @@unique([agencyId, slug])
   @@unique([id, agencyId])
   @@index([city, isActive])
+  @@index([category, isActive])
+  @@index([city, isActive, isPrivate])
 }
 
 model Booking {
-  id                 String           @id @default(cuid())
-  touristId          String
-  guideId            String
-  agencyId           String
-  tourId             String?
-  guideSuggestionId  String?          @unique
-  tourLabel          String
-  startDate          DateTime         @db.Date
-  endDate            DateTime         @db.Date
-  groupSize          Int              @default(1)
-  note               String?
-  currency           String           @default("USD")
-  tourPrice          Decimal          @default(0) @db.Decimal(10, 2)
-  guidePrice         Decimal          @db.Decimal(10, 2)
-  estimatedPrice     Decimal          @db.Decimal(10, 2)
-  finalPrice         Decimal?         @db.Decimal(10, 2)
-  status             BookingStatus    @default(PENDING_AGENCY)
-  respondedAt        DateTime?
-  respondedByUserId  String?
-  rejectionReason    String?
-  cancelledAt        DateTime?
-  cancelledByUserId  String?
-  cancellationReason String?
-  completedAt        DateTime?
-  createdAt          DateTime         @default(now())
-  updatedAt          DateTime         @updatedAt
-  tourist            User             @relation("TouristBookings", fields: [touristId], references: [id])
-  agency             Agency           @relation(fields: [agencyId], references: [id])
-  guide              GuideProfile     @relation(fields: [guideId, agencyId], references: [id, agencyId])
-  tour               Tour?            @relation(fields: [tourId, agencyId], references: [id, agencyId], onDelete: Restrict, onUpdate: Cascade)
-  suggestion         GuideSuggestion? @relation(fields: [guideSuggestionId], references: [id], onDelete: SetNull)
-  respondedBy        User?            @relation("BookingResponder", fields: [respondedByUserId], references: [id], onDelete: SetNull)
-  cancelledBy        User?            @relation("BookingCanceller", fields: [cancelledByUserId], references: [id], onDelete: SetNull)
+  id                  String             @id @default(cuid())
+  touristId           String
+  guideId             String
+  agencyId            String
+  tourId              String?
+  guideSuggestionId   String?            @unique
+  tourLabel           String
+  startDate           DateTime           @db.Date
+  endDate             DateTime           @db.Date
+  groupSize           Int                @default(1)
+  note                String?
+  currency            String             @default("USD")
+  tourPrice           Decimal            @default(0) @db.Decimal(10, 2)
+  guidePrice          Decimal            @db.Decimal(10, 2)
+  estimatedPrice      Decimal            @db.Decimal(10, 2)
+  finalPrice          Decimal?           @db.Decimal(10, 2)
+  status              BookingStatus      @default(PENDING_AGENCY)
+  respondedAt         DateTime?
+  respondedByUserId   String?
+  rejectionReason     String?
+  cancelledAt         DateTime?
+  cancelledByUserId   String?
+  cancellationReason  String?
+  completedAt         DateTime?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  transportOfferingId String?
+  vehicleId           String?
+  transportPrice      Decimal            @default(0) @db.Decimal(10, 2)
+  responseDeadlineAt  DateTime           @default(dbgenerated("(CURRENT_TIMESTAMP + '24:00:00'::interval)"))
+  expiredAt           DateTime?
+  agency              Agency             @relation(fields: [agencyId], references: [id])
+  cancelledBy         User?              @relation("BookingCanceller", fields: [cancelledByUserId], references: [id])
+  guide               GuideProfile       @relation(fields: [guideId, agencyId], references: [id, agencyId])
+  suggestion          GuideSuggestion?   @relation(fields: [guideSuggestionId], references: [id])
+  respondedBy         User?              @relation("BookingResponder", fields: [respondedByUserId], references: [id])
+  tour                Tour?              @relation(fields: [tourId, agencyId], references: [id, agencyId])
+  tourist             User               @relation("TouristBookings", fields: [touristId], references: [id])
+  transportOffering   TransportOffering? @relation(fields: [transportOfferingId, agencyId], references: [id, agencyId])
+  vehicle             Vehicle?           @relation(fields: [vehicleId, agencyId], references: [id, agencyId])
+  commissionEntry     CommissionEntry?
 
   @@index([touristId, createdAt])
   @@index([agencyId, status])
   @@index([guideId, startDate, endDate])
   @@index([tourId])
+  @@index([status, responseDeadlineAt])
+  @@index([transportOfferingId])
+  @@index([vehicleId])
 }
 
 model GuideRequest {
@@ -396,9 +399,9 @@ model GuideSuggestion {
   requestId String
   guideId   String
   chosen    Boolean      @default(false)
-  request   GuideRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  guide     GuideProfile @relation(fields: [guideId], references: [id], onDelete: Cascade)
   booking   Booking?
+  guide     GuideProfile @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  request   GuideRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
 
   @@unique([requestId, guideId])
 }
@@ -408,8 +411,8 @@ model Favorite {
   touristId String
   guideId   String
   createdAt DateTime     @default(now())
-  tourist   User         @relation(fields: [touristId], references: [id], onDelete: Cascade)
   guide     GuideProfile @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  tourist   User         @relation(fields: [touristId], references: [id], onDelete: Cascade)
 
   @@unique([touristId, guideId])
 }
@@ -436,10 +439,581 @@ model AuditLog {
   reason      String?
   metadata    Json?
   createdAt   DateTime @default(now())
-  actor       User     @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: Restrict)
-  agency      Agency?  @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+  actor       User     @relation("AuditActor", fields: [actorUserId], references: [id])
+  agency      Agency?  @relation(fields: [agencyId], references: [id])
 
   @@index([actorUserId, createdAt])
   @@index([agencyId, createdAt])
   @@index([entityType, entityId])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model CommissionEntry {
+  id                 String                    @id
+  bookingId          String?                   @unique
+  transportBookingId String?                   @unique
+  agencyId           String
+  ruleId             String?
+  providerType       ProviderType
+  serviceType        CommissionServiceType
+  ruleNameSnapshot   String
+  calculationBase    CommissionCalculationBase
+  earningTrigger     CommissionEarningTrigger
+  currency           String                    @default("USD")
+  grossAmount        Decimal                   @db.Decimal(12, 2)
+  commissionRateBps  Int
+  commissionAmount   Decimal                   @db.Decimal(12, 2)
+  providerNetAmount  Decimal                   @db.Decimal(12, 2)
+  status             CommissionEntryStatus     @default(PENDING)
+  earnedAt           DateTime?
+  reversalRequiredAt DateTime?
+  reversedAt         DateTime?
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime
+  agency             Agency                    @relation(fields: [agencyId], references: [id])
+  booking            Booking?                  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  commissionRule     CommissionRule?           @relation(fields: [ruleId], references: [id])
+  transportBooking   TransportBooking?         @relation(fields: [transportBookingId], references: [id], onDelete: Restrict)
+
+  @@index([agencyId, status, createdAt])
+  @@index([status, createdAt])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model CommissionRule {
+  id                String                    @id
+  name              String
+  serviceType       CommissionServiceType
+  providerType      ProviderType?
+  rateBps           Int
+  calculationBase   CommissionCalculationBase @default(FINAL_PRICE)
+  earningTrigger    CommissionEarningTrigger
+  isActive          Boolean                   @default(false)
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime
+  commissionEntries CommissionEntry[]
+
+  @@index([serviceType, providerType, isActive])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model CustomTripRequest {
+  id                 String           @id
+  touristId          String
+  agencyId           String?
+  title              String
+  startDate          DateTime         @db.Date
+  endDate            DateTime         @db.Date
+  groupSize          Int              @default(1)
+  currency           String           @default("USD")
+  budget             Decimal?         @db.Decimal(10, 2)
+  itinerary          Json
+  preferences        String?
+  status             CustomTripStatus @default(OPEN)
+  quotedPrice        Decimal?         @db.Decimal(10, 2)
+  quoteMessage       String?
+  commissionRate     Decimal?         @db.Decimal(5, 2)
+  platformCommission Decimal?         @db.Decimal(10, 2)
+  quotedAt           DateTime?
+  acceptedAt         DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime
+  agency             Agency?          @relation(fields: [agencyId], references: [id])
+  user               User             @relation(fields: [touristId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId, status, createdAt])
+  @@index([status, startDate])
+  @@index([touristId, createdAt])
+}
+
+model DestinationTranslation {
+  id              String      @id
+  destinationId   String
+  locale          String
+  name            String
+  tagline         String?
+  description     String
+  highlights      String[]    @default([])
+  bestTimeToVisit String?
+  suggestedStay   String?
+  visitTips       String[]    @default([])
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime
+  destination     Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@unique([destinationId, locale])
+  @@index([locale])
+}
+
+model DriverBlockedDate {
+  id            String        @id
+  driverId      String
+  date          DateTime      @db.Date
+  reason        String?
+  driverProfile DriverProfile @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@unique([driverId, date])
+}
+
+model DriverInvitation {
+  id               String        @id
+  driverId         String
+  agencyId         String
+  email            String
+  tokenHash        String        @unique
+  expiresAt        DateTime
+  acceptedAt       DateTime?
+  acceptedByUserId String?
+  createdByUserId  String
+  createdAt        DateTime      @default(now())
+  acceptedBy       User?         @relation("DriverInvitation_acceptedByUserIdToUser", fields: [acceptedByUserId], references: [id])
+  agency           Agency        @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  createdBy        User          @relation("DriverInvitation_createdByUserIdToUser", fields: [createdByUserId], references: [id])
+  driverProfile    DriverProfile @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([driverId, acceptedAt])
+  @@index([email, expiresAt])
+}
+
+model DriverProfile {
+  id                 String              @id
+  agencyId           String
+  userId             String?
+  name               String
+  bio                String
+  yearsExperience    Int                 @default(0)
+  licenseNumber      String
+  languages          String[]
+  cities             String[]
+  status             GuideStatus         @default(PENDING)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime
+  driverBlockedDates DriverBlockedDate[]
+  driverInvitations  DriverInvitation[]
+  agency             Agency              @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  user               User?               @relation(fields: [userId], references: [id])
+  driverWorkingDays  DriverWorkingDay[]
+  transportBookings  TransportBooking[]
+  transportDocuments TransportDocument[]
+  transportOfferings TransportOffering[]
+  vehicles           Vehicle[]
+
+  @@unique([id, agencyId])
+  @@index([agencyId, status])
+  @@index([userId])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model DriverWorkingDay {
+  id            String        @id
+  driverId      String
+  weekday       Int
+  driverProfile DriverProfile @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@unique([driverId, weekday])
+}
+
+model TourItineraryStop {
+  id          String  @id
+  tourId      String
+  dayNumber   Int     @default(1)
+  position    Int     @default(0)
+  startTime   String?
+  title       String
+  description String
+  tour        Tour    @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@unique([tourId, dayNumber, position])
+  @@index([tourId, dayNumber, position])
+}
+
+model TourTranslation {
+  id          String   @id
+  tourId      String
+  locale      String
+  name        String
+  description String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime
+  tour        Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@unique([tourId, locale])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This table contains exclusion constraints and requires additional setup for migrations. Visit https://pris.ly/d/exclusion-constraints for more info.
+model TransportBooking {
+  id                 String               @id
+  touristId          String
+  agencyId           String
+  offeringId         String
+  driverId           String?
+  guideId            String?
+  vehicleId          String
+  mode               TransportMode
+  serviceType        TransportServiceType
+  startAt            DateTime
+  endAt              DateTime
+  pickupAddress      String
+  dropoffAddress     String
+  flightNumber       String?
+  flightArrivalAt    DateTime?
+  passengerCount     Int
+  luggageCount       Int                  @default(0)
+  note               String?
+  currency           String               @default("USD")
+  basePrice          Decimal              @db.Decimal(10, 2)
+  guidePrice         Decimal              @default(0) @db.Decimal(10, 2)
+  transportPrice     Decimal              @db.Decimal(10, 2)
+  estimatedPrice     Decimal              @db.Decimal(10, 2)
+  finalPrice         Decimal?             @db.Decimal(10, 2)
+  status             BookingStatus        @default(PENDING_AGENCY)
+  respondedAt        DateTime?
+  respondedByUserId  String?
+  rejectionReason    String?
+  cancelledAt        DateTime?
+  cancelledByUserId  String?
+  cancellationReason String?
+  completedAt        DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime
+  responseDeadlineAt DateTime             @default(dbgenerated("(CURRENT_TIMESTAMP + '24:00:00'::interval)"))
+  expiredAt          DateTime?
+  commissionEntry    CommissionEntry?
+  agency             Agency               @relation(fields: [agencyId], references: [id])
+  cancelledBy        User?                @relation("TransportBooking_cancelledByUserIdToUser", fields: [cancelledByUserId], references: [id])
+  driverProfile      DriverProfile?       @relation(fields: [driverId, agencyId], references: [id, agencyId])
+  guideProfile       GuideProfile?        @relation(fields: [guideId, agencyId], references: [id, agencyId])
+  transportOffering  TransportOffering    @relation(fields: [offeringId, agencyId], references: [id, agencyId])
+  respondedBy        User?                @relation("TransportBooking_respondedByUserIdToUser", fields: [respondedByUserId], references: [id])
+  tourist            User                 @relation("TransportBooking_touristIdToUser", fields: [touristId], references: [id])
+  vehicle            Vehicle              @relation(fields: [vehicleId, agencyId], references: [id, agencyId])
+
+  @@index([agencyId, status])
+  @@index([driverId, startAt, endAt])
+  @@index([guideId, startAt, endAt])
+  @@index([status, responseDeadlineAt])
+  @@index([touristId, createdAt])
+  @@index([vehicleId, startAt, endAt])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model TransportDocument {
+  id            String                @id
+  driverId      String?
+  vehicleId     String?
+  type          TransportDocumentType
+  storageKey    String
+  fileName      String
+  mimeType      String
+  sizeBytes     Int
+  createdAt     DateTime              @default(now())
+  driverProfile DriverProfile?        @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  vehicle       Vehicle?              @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([driverId])
+  @@index([vehicleId])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model TransportOffering {
+  id                String                @id
+  agencyId          String
+  driverId          String?
+  guideId           String?
+  vehicleId         String
+  mode              TransportMode
+  serviceType       TransportServiceType
+  title             String
+  description       String
+  city              String
+  destinations      String[]              @default([])
+  pricingModel      TransportPricingModel @default(PER_TRIP)
+  price             Decimal               @db.Decimal(10, 2)
+  currency          String                @default("USD")
+  maxPassengers     Int
+  maxLuggage        Int                   @default(2)
+  isActive          Boolean               @default(true)
+  status            GuideStatus           @default(PENDING)
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime
+  bookings          Booking[]
+  transportBookings TransportBooking[]
+  agency            Agency                @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  driverProfile     DriverProfile?        @relation(fields: [driverId, agencyId], references: [id, agencyId])
+  guideProfile      GuideProfile?         @relation(fields: [guideId, agencyId], references: [id, agencyId])
+  vehicle           Vehicle               @relation(fields: [vehicleId, agencyId], references: [id, agencyId])
+
+  @@unique([id, agencyId])
+  @@index([agencyId, status])
+  @@index([city, serviceType, mode, isActive, status])
+  @@index([driverId])
+  @@index([guideId])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Vehicle {
+  id                  String               @id
+  agencyId            String
+  driverId            String?
+  guideId             String?
+  type                VehicleType
+  make                String
+  model               String
+  year                Int?
+  color               String?
+  passengerCapacity   Int
+  luggageCapacity     Int
+  amenities           String[]             @default([])
+  description         String?
+  photoKey            String?
+  status              GuideStatus          @default(PENDING)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime
+  bookings            Booking[]
+  transportBookings   TransportBooking[]
+  transportDocuments  TransportDocument[]
+  transportOfferings  TransportOffering[]
+  agency              Agency               @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  driverProfile       DriverProfile?       @relation(fields: [driverId, agencyId], references: [id, agencyId], onDelete: Cascade)
+  guideProfile        GuideProfile?        @relation(fields: [guideId, agencyId], references: [id, agencyId], onDelete: Cascade)
+  vehicleBlockedDates VehicleBlockedDate[]
+
+  @@unique([id, agencyId])
+  @@index([agencyId, status])
+  @@index([driverId])
+  @@index([guideId])
+}
+
+model VehicleBlockedDate {
+  id        String   @id
+  vehicleId String
+  date      DateTime @db.Date
+  reason    String?
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@unique([vehicleId, date])
+}
+
+enum PlatformRole {
+  SUPER_ADMIN
+  USER
+}
+
+enum AccountType {
+  TOURIST
+  GUIDE
+  AGENCY
+}
+
+enum AgencyMemberRole {
+  OWNER
+  STAFF
+}
+
+enum AgencyStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum GuideStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum BookingStatus {
+  PENDING_AGENCY
+  CONFIRMED
+  REJECTED
+  CANCELLED
+  COMPLETED
+  EXPIRED
+}
+
+enum RequestStatus {
+  OPEN
+  SUGGESTED
+  CHOSEN
+  CLOSED
+}
+
+enum DocumentType {
+  CV
+  LICENSE
+  CERTIFICATE
+  PHOTO
+}
+
+enum AgencyDocumentType {
+  LICENSE
+  COMMERCIAL_REGISTER
+  TAX_CARD
+  OTHER
+}
+
+enum TourKind {
+  TOUR
+  CRUISE
+}
+
+enum AuthTokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+  EMAIL_CHANGE
+}
+
+enum CommissionCalculationBase {
+  FINAL_PRICE
+}
+
+enum CommissionEarningTrigger {
+  ON_CONFIRMATION
+  ON_COMPLETION
+}
+
+enum CommissionEntryStatus {
+  PENDING
+  EARNED
+  VOID
+  REVERSAL_REQUIRED
+  REVERSED
+}
+
+enum CommissionServiceType {
+  TOUR
+  TRANSPORT
+}
+
+enum CustomTripStatus {
+  OPEN
+  QUOTED
+  NEGOTIATION
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+enum ProviderType {
+  AGENCY
+  INDEPENDENT_GUIDE
+  TRANSPORT_PROVIDER
+}
+
+enum TourPricingModel {
+  PER_PERSON
+  PER_GROUP
+}
+
+enum TransportDocumentType {
+  DRIVER_LICENSE
+  VEHICLE_REGISTRATION
+  VEHICLE_INSURANCE
+  VEHICLE_INSPECTION
+  OTHER
+}
+
+enum TransportMode {
+  DRIVER_ONLY
+  DRIVER_AND_GUIDE
+  GUIDE_AS_DRIVER
+}
+
+enum TransportPricingModel {
+  PER_TRIP
+  PER_HOUR
+  PER_DAY
+}
+
+enum TransportServiceType {
+  AIRPORT_TRANSFER
+  HOTEL_TRANSFER
+  CITY_TRANSFER
+  INTERCITY_TRANSFER
+  GUIDED_DAY
+}
+
+enum VehicleType {
+  SEDAN
+  SUV
+  VAN
+  MINIBUS
+  BUS
+  LUXURY
+}
+
+enum CatalogStatus {
+  DRAFT
+  NEEDS_ADMIN_REVIEW
+  READY_TO_PUBLISH
+  PUBLISHED
+}
+
+model CatalogRegion {
+  id           String        @id @default(cuid())
+  name         String        @unique
+  destinations Destination[]
+}
+
+model Attraction {
+  id                String        @id @default(cuid())
+  slug              String        @unique
+  name              String
+  arabicName        String?
+  description       String?
+  arabicDescription String?
+  destinationId     String?
+  destination       Destination?  @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  reviewStatus      CatalogStatus @default(DRAFT)
+}
+
+model TourCategory {
+  id    String @id @default(cuid())
+  name  String @unique
+  tours Tour[]
+}
+
+model CatalogNavigationEntry {
+  id       String @id @default(cuid())
+  group    String
+  position Int
+  label    String
+
+  @@unique([group, position])
+}
+
+model TourVariant {
+  isExtra    Boolean           @default(false)
+  id         String            @id @default(cuid())
+  tourId     String
+  tour       Tour              @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  label      String
+  isPrivate  Boolean
+  price      Decimal?          @db.Decimal(10, 2)
+  currency   String?
+  priceBasis TourPricingModel?
+}
+
+model CompetitorBenchmark {
+  id                String   @id
+  tourId            String?
+  tour              Tour?    @relation(fields: [tourId], references: [id], onDelete: SetNull)
+  source            String
+  sampleType        String
+  workingTitle      String
+  destinationName   String?
+  possibleDuplicate Boolean
+  sourceUrl         String
+  activityUrl       String?
+  capturedOn        DateTime @db.Date
+  amount            Decimal? @db.Decimal(10, 2)
+  originalAmount    Decimal? @db.Decimal(10, 2)
+  currency          String?
+  priceBasis        String?
+  observedDuration  String?
+
+  @@index([tourId])
 }

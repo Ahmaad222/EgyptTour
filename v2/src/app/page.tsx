@@ -1,3 +1,4 @@
+import { publicTourFilter } from "@/lib/public-catalog";
 import Link from "next/link";
 import { Prisma } from "@prisma/client";
 import { connection } from "next/server";
@@ -14,19 +15,19 @@ export default async function Home() {
   let destinations: Awaited<ReturnType<typeof prisma.destination.findMany>> = [];
   let tours: Prisma.TourGetPayload<{ include: { agency: true } }>[] = [];
   let allGuideFilters: { cities: string[]; languages: string[] }[] = [];
-  let allTourCities: { city: string }[] = [];
+  let allTourCities: { city: string | null }[] = [];
   let dbReady = true;
   try {
     [guides, destinations, tours, allGuideFilters, allTourCities] = await Promise.all([
       prisma.guideProfile.findMany({ where: { status: "APPROVED", agency: { status: "APPROVED" } }, include: { agency: true }, take: 4, orderBy: { name: "asc" } }),
-      prisma.destination.findMany({ take: 20, orderBy: [{ city: "asc" }, { name: "asc" }] }),
-      prisma.tour.findMany({ where: { isActive: true, agency: { status: "APPROVED" } }, include: { agency: true }, take: 12, orderBy: [{ city: "asc" }, { name: "asc" }] }),
+      prisma.destination.findMany({ where: { isActive: true }, take: 20, orderBy: [{ city: "asc" }, { name: "asc" }] }),
+      prisma.tour.findMany({ where: { ...publicTourFilter() }, include: { agency: true }, take: 12, orderBy: [{ city: "asc" }, { name: "asc" }] }),
       prisma.guideProfile.findMany({ where: { status: "APPROVED", agency: { status: "APPROVED" } }, select: { cities: true, languages: true } }),
-      prisma.tour.findMany({ where: { isActive: true, agency: { status: "APPROVED" } }, distinct: ["city"], select: { city: true }, orderBy: { city: "asc" } }),
+      prisma.tour.findMany({ where: { ...publicTourFilter() }, distinct: ["city"], select: { city: true }, orderBy: { city: "asc" } }),
     ]);
   } catch { dbReady = false; }
 
-  const cities = [...new Set([...allTourCities.map((item) => item.city), ...allGuideFilters.flatMap((guide) => guide.cities)])].sort((a, b) => a.localeCompare(b));
+  const cities = [...new Set([...allTourCities.flatMap(item => item.city ? [item.city] : []), ...allGuideFilters.flatMap((guide) => guide.cities)])].sort((a, b) => a.localeCompare(b));
   const languages = [...new Set(allGuideFilters.flatMap((guide) => guide.languages))].sort((a, b) => a.localeCompare(b));
 
   // Choose recognizable catalogue entries from separate parts of Egypt when available.
@@ -38,7 +39,7 @@ export default async function Home() {
 
   const seenTourCities = new Set<string>();
   const tourCards = tours.filter((tour) => {
-    if (seenTourCities.has(tour.city)) return false;
+    if (!tour.city || seenTourCities.has(tour.city)) return false;
     seenTourCities.add(tour.city);
     return true;
   }).slice(0, 3);

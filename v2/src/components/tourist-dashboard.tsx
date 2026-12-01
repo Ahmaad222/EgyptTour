@@ -62,7 +62,7 @@ export function TouristDashboard({ user, data, loading, error, onRefresh, onLogo
   const bookings = data?.bookings ?? [];
   const favorites = data?.favorites ?? [];
   const activeBookings = bookings
-    .filter((booking) => dateOnly(booking.endDate) >= today && !["CANCELLED", "REJECTED"].includes(booking.status))
+    .filter((booking) => dateOnly(booking.endDate) >= today && ["PENDING_AGENCY", "CONFIRMED"].includes(booking.status))
     .sort((a, b) => dateOnly(a.startDate).localeCompare(dateOnly(b.startDate)));
   const nextBooking = activeBookings[0];
   const pendingBookings = bookings.filter((booking) => booking.status === "PENDING_AGENCY").length;

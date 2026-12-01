@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
+import { ownedGuide, singleOwnedGuide } from "@/lib/guide-ownership";
 import { prisma } from "@/lib/prisma";
 import { errorResponse } from "@/lib/http";
 import { assertSameOrigin } from "@/lib/security";
@@ -32,7 +33,7 @@ export async function GET() {
       prisma.user.findUnique({ where: { id: session.id }, select: { id: true, name: true, email: true, phone: true, accountType: true, platformRole: true, createdAt: true } }),
       prisma.userProfile.findUnique({ where: { userId: session.id }, select: { country: true, ageYears: true, dateOfBirth: true, gender: true, maritalStatus: true, bio: true, interests: true, favoritePlaces: true, avatarMimeType: true, avatarUpdatedAt: true } }),
       prisma.userLanguage.findMany({ where: { userId: session.id }, select: { language: true, proficiency: true }, orderBy: { language: "asc" } }),
-      session.accountType === "GUIDE" ? prisma.guideProfile.findUnique({ where: { userId: session.id }, select: { id: true, name: true, bio: true, yearsExperience: true, languages: true, languageProficiency: true, cities: true, pricePerDay: true, status: true, documents: { select: { id: true, type: true, fileName: true, createdAt: true }, orderBy: { createdAt: "desc" } } } }) : Promise.resolve(null),
+      session.accountType === "GUIDE" ? prisma.guideProfile.findMany({ take: 2, where: { userId: session.id }, select: { id: true, name: true, bio: true, yearsExperience: true, languages: true, languageProficiency: true, cities: true, pricePerDay: true, status: true, documents: { select: { id: true, type: true, fileName: true, createdAt: true }, orderBy: { createdAt: "desc" } } } }).then(singleOwnedGuide) : Promise.resolve(null),
     ]);
     if (!user) throw new Error("Unauthorized");
     return NextResponse.json({
@@ -90,8 +91,10 @@ export async function PATCH(request: Request) {
           });
         }
         if (session.accountType === "GUIDE") {
-          await tx.guideProfile.updateMany({
-            where: { userId: session.id },
+          const guide = await ownedGuide(tx, session.id);
+          if (!guide) return;
+          await tx.guideProfile.update({
+            where: { id: guide.id, userId: session.id },
             data: {
               languages: data.languages.map((item) => item.language),
               languageProficiency: data.languages,

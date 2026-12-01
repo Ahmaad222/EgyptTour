@@ -1,3 +1,4 @@
+import { publicTourFilter } from "@/lib/public-catalog";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -14,14 +15,14 @@ export const instant = false;
 export default async function DestinationPage({ params }: { params: Promise<{ slug: string }> }) {
   await connection();
   const { slug } = await params;
-  const place = await prisma.destination.findUnique({ where: { slug } });
+  const place = await prisma.destination.findUnique({ where: { slug, isActive: true } });
   if (!place) notFound();
 
   const brochure = getDestinationBrochure(place.slug, place.description);
   const [guides, tours, relatedPlaces] = await Promise.all([
     prisma.guideProfile.findMany({ where: { status: "APPROVED", OR: [{ agency: { status: "APPROVED" } }, { agencyId: null }], cities: { has: place.city } }, include: { agency: true }, take: 4, orderBy: { name: "asc" } }),
-    prisma.tour.findMany({ where: { isActive: true, agency: { status: "APPROVED" }, city: place.city }, include: { agency: true }, take: 4, orderBy: { name: "asc" } }),
-    brochure.relatedSlugs.length ? prisma.destination.findMany({ where: { slug: { in: brochure.relatedSlugs } }, orderBy: { name: "asc" } }) : Promise.resolve([]),
+    prisma.tour.findMany({ where: { ...publicTourFilter(), city: place.city }, include: { agency: true }, take: 4, orderBy: { name: "asc" } }),
+    brochure.relatedSlugs.length ? prisma.destination.findMany({ where: { isActive: true, slug: { in: brochure.relatedSlugs } }, orderBy: { name: "asc" } }) : Promise.resolve([]),
   ]);
   const heroImage = getPlaceImage(place);
 

@@ -1,3 +1,4 @@
+import { reservingBookingStatuses } from "./rules";
 import { describe, expect, it } from "vitest";
 import { availabilityFailure, calculatePrices, dateList, dayCount } from "@/lib/rules";
 
@@ -25,4 +26,8 @@ describe("whole-day booking rules", () => {
     expect(p.tourPrice.toFixed(2)).toBe("95.10");
     expect(p.estimatedPrice.toFixed(2)).toBe("335.85");
   });
+});
+
+it("treats only pending and confirmed legacy bookings as reservations", () => {
+  expect(reservingBookingStatuses).toEqual(["PENDING_AGENCY", "CONFIRMED"]);
 });

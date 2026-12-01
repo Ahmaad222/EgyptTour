@@ -27,6 +27,35 @@ const emailPreviewFile = process.env.E2E_EMAIL_PREVIEW_FILE;
 const browserErrors: string[] = [];
 const privateFileKeys: string[] = [];
 
+async function publishFixtureTour(admin: Page, id: string, price: string) {
+  const tab = await admin.context().newPage();
+  await tab.goto("/admin/catalog?section=pricing&id=" + id);
+  const form = tab.locator("form").last();
+  await form.getByLabel("Destination", { exact: true }).selectOption({ index: 1 });
+  await form.getByLabel("Arabic name").fill("رحلة اختبار");
+  await form.getByLabel("Arabic description").fill("وصف رحلة الاختبار");
+  await form.getByLabel("Category", { exact: true }).fill("History");
+  await form.getByLabel("Meeting point").fill("Test office");
+  await form.getByLabel("Pickup arrangements").fill("Meet on site");
+  await form.getByLabel("Inclusions").fill("Guide");
+  await form.getByLabel("Exclusions").fill("Meals");
+  await form.getByLabel("Guide languages").fill("English");
+  await form.getByLabel("Management has verified").check();
+  await form.getByLabel("Licensed image path").fill("/images/egypt/giza-hero.webp");
+  await form.getByLabel("Image ownership").fill("EgyptTour fixture");
+  await form.getByLabel("EgyptTour selling price").fill(price);
+  await form.getByLabel("Currency", { exact: true }).fill("USD");
+  await form.getByLabel("Price basis").selectOption("PER_GROUP");
+  await form.getByLabel("Price approval").selectOption("approve");
+  await form.getByRole("button", {name: "Add stop"}).click();
+  await form.getByLabel("Stop title").fill("Test stop");
+  await form.getByRole("group", {name: "Stop 1", exact: true}).getByLabel("Description").fill("Test visit");
+  await form.getByLabel("Review status").selectOption("PUBLISHED");
+  await form.getByRole("button", {name: "Save changes"}).click();
+  await expect.poll(async () => (await prisma.tour.findUniqueOrThrow({where:{id}})).reviewStatus).toBe("PUBLISHED");
+  await tab.close();
+}
+
 async function takeEmailPreview(kind: "Verify" | "Password reset", email: string) {
   if (!emailPreviewFile) throw new Error("The E2E email preview bridge is unavailable.");
   let result = "";
@@ -225,10 +254,9 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     await guideForm.getByRole("button", { name: "Add guide" }).click();
     await expect(ownerPage.getByText(guideName)).toBeVisible();
 
-    const tourForm = ownerPage.getByRole("heading", { name: "Publish a journey" }).locator("..").locator("form");
+    const tourForm = ownerPage.getByRole("heading", { name: "Submit a journey" }).locator("..").locator("form");
     await tourForm.getByLabel("Name").fill(tourName);
     await tourForm.getByLabel("Description").fill("A Cairo day tour for browser verification.");
-    await tourForm.getByLabel("Fixed price USD").fill("75");
     await tourForm.getByLabel("Duration", { exact: true }).fill("1 day");
     await tourForm.getByLabel("Duration days").fill("1");
     await tourForm.getByRole("button", { name: "Create trip" }).click();
@@ -240,7 +268,7 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     expect(ownerAvailability.status()).toBe(200);
     expect((await ownerPage.request.patch("/api/agency", { headers: { origin: "http://localhost:3100" }, data: { agencyId: dbAgency.id, name: agencyName, description: "Owner-managed E2E agency.", phone: "+201000000000", address: "Cairo, Egypt", city: "Cairo" } })).status()).toBe(200);
     expect((await ownerPage.request.patch(`/api/guides/${dbGuide.id}`, { headers: { origin: "http://localhost:3100" }, data: { name: guideName, bio: "A local Egypt guide for browser workflow verification.", yearsExperience: 8, languages: ["English", "Arabic"], cities: ["Cairo & Giza"], pricePerDay: 100, currency: "USD" } })).status()).toBe(200);
-    expect((await ownerPage.request.patch(`/api/tours/${dbTour.id}`, { headers: { origin: "http://localhost:3100" }, data: { name: tourName, description: "A Cairo day tour for browser verification.", city: "Cairo & Giza", kind: "TOUR", price: 75, duration: "1 day", durationDays: 1, isActive: true, currency: "USD" } })).status()).toBe(200);
+    expect((await ownerPage.request.patch(`/api/tours/${dbTour.id}`, { headers: { origin: "http://localhost:3100" }, data: { name: tourName, description: "A Cairo day tour for browser verification.", city: "Cairo & Giza", kind: "TOUR", duration: "1 day", durationDays: 1, isActive: true } })).status()).toBe(200);
     expect((await prisma.user.findUniqueOrThrow({ where: { email: touristEmail }, select: { platformRole: true } })).platformRole).toBe("USER");
     expect((await page.request.get(`/api/agency?agencyId=${dbAgency.id}`)).status()).toBe(403);
     expect((await page.request.patch("/api/agency", { headers: { origin: "http://localhost:3100" }, data: { agencyId: dbAgency.id, name: agencyName, phone: "+201000000000", address: "Cairo, Egypt", city: "Cairo" } })).status()).toBe(403);
@@ -319,10 +347,11 @@ test("tourist and agency registration through confirmed and cancelled bookings",
     const staffAvailability = await ownerPage.request.put(`/api/guides/${staffGuideId}/availability`, { headers: { origin: "http://localhost:3100" }, data: { workingDays: [0, 1, 2, 3, 4, 5, 6], blockedDates: [] } });
     expect(staffAvailability.status()).toBe(200);
     expect((await ownerPage.request.patch(`/api/guides/${staffGuideId}`, { headers: { origin: "http://localhost:3100" }, data: { name: `E2E Staff Guide ${marker}`, bio: "Updated by authorized agency staff.", yearsExperience: 5, languages: ["English", "Arabic"], cities: ["Alexandria"], pricePerDay: 65, currency: "USD" } })).status()).toBe(200);
-    const staffCreateTour = await ownerPage.request.post("/api/tours", { headers: { origin: "http://localhost:3100" }, data: { agencyId: dbAgencyB.id, city: "Alexandria", kind: "TOUR", name: `E2E Staff Tour ${marker}`, description: "An agency staff created Alexandria tour.", price: 35, duration: "1 day", durationDays: 1, currency: "USD" } });
+    const staffCreateTour = await ownerPage.request.post("/api/tours", { headers: { origin: "http://localhost:3100" }, data: { agencyId: dbAgencyB.id, city: "Alexandria", kind: "TOUR", name: `E2E Staff Tour ${marker}`, description: "An agency staff created Alexandria tour.", duration: "1 day", durationDays: 1 } });
     expect(staffCreateTour.status()).toBe(201);
     const staffTourId = (await staffCreateTour.json()).tour.id as string;
-    expect((await ownerPage.request.patch(`/api/tours/${staffTourId}`, { headers: { origin: "http://localhost:3100" }, data: { name: `E2E Staff Tour ${marker}`, description: "Updated by authorized agency staff in Alexandria.", city: "Alexandria", kind: "TOUR", price: 35, duration: "1 day", durationDays: 1, isActive: true, currency: "USD" } })).status()).toBe(200);
+    expect((await ownerPage.request.patch(`/api/tours/${staffTourId}`, { headers: { origin: "http://localhost:3100" }, data: { name: `E2E Staff Tour ${marker}`, description: "Updated by authorized agency staff in Alexandria.", city: "Alexandria", kind: "TOUR", duration: "1 day", durationDays: 1, isActive: true } })).status()).toBe(200);
+    expect((await ownerPage.request.patch(`/api/tours/${staffTourId}`, { headers: { origin: "http://localhost:3100" }, data: { price: 35 } })).status()).toBe(403);
     expect((await ownerPage.request.delete(`/api/agency?agencyId=${dbAgencyB.id}`, { headers: { origin: "http://localhost:3100" } })).status()).toBe(405);
     expect((await ownerPage.request.get("/api/admin")).status()).toBe(403);
     expect((await ownerPage.request.patch(`/api/admin/guides/${staffGuideId}`, { headers: { origin: "http://localhost:3100" }, data: { status: "APPROVED" } })).status()).toBe(403);
@@ -336,6 +365,8 @@ test("tourist and agency registration through confirmed and cancelled bookings",
 
     expect((await adminPage.request.patch(`/api/admin/guides/${staffGuideId}`, { headers: { origin: "http://localhost:3100" }, data: { status: "APPROVED" } })).status()).toBe(200);
     expect((await adminPage.request.post("/api/agency/members", { headers: { origin: "http://localhost:3100" }, data: { agencyId: dbAgencyB.id, email: roleProbeEmail } })).status()).toBe(403);
+    await publishFixtureTour(adminPage, dbTour.id, "75");
+    await publishFixtureTour(adminPage, staffTourId, "35");
     const staffAgencyBooking = await page.request.post("/api/bookings", { headers: { origin: "http://localhost:3100" }, data: { guideId: staffGuideId, tourId: staffTourId, startDate: "2031-07-20", endDate: "2031-07-20", groupSize: 3 } });
     expect(staffAgencyBooking.status(), await staffAgencyBooking.text()).toBe(201);
     const staffBookingId = (await staffAgencyBooking.json()).booking.id as string;

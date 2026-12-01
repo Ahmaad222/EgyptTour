@@ -1,6 +1,8 @@
 import { Prisma, BookingStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
+export const reservingBookingStatuses: BookingStatus[] = ["PENDING_AGENCY", "CONFIRMED"];
+
 export function dayCount(start: Date, end: Date) {
   const a = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate());
   const b = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
@@ -37,8 +39,8 @@ export async function assertGuideAvailable(guideId: string, start: Date, end: Da
   if (!guide) throw new Error("Guide not found");
   const failure = availabilityFailure(guide.workingDays.map((day) => day.weekday), guide.blockedDates.map((day) => day.date.toISOString().slice(0, 10)), start, end);
   if (failure) throw new Error(failure);
-  const overlap = await prisma.booking.findFirst({ where: { guideId, status: BookingStatus.CONFIRMED, id: excludeBookingId ? { not: excludeBookingId } : undefined, startDate: { lte: end }, endDate: { gte: start } }, select: { id: true } });
-  if (overlap) throw new Error("The guide has a confirmed booking during these dates.");
+  const overlap = await prisma.booking.findFirst({ where: { guideId, status: { in: reservingBookingStatuses }, id: excludeBookingId ? { not: excludeBookingId } : undefined, startDate: { lte: end }, endDate: { gte: start } }, select: { id: true } });
+  if (overlap) throw new Error("Conflict: The guide has a pending or confirmed booking during these dates.");
 }
 
 export function decimal(value: number) { return new Prisma.Decimal(value.toFixed(2)); }

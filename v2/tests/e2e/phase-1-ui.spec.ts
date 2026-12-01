@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 
-const screenshotDirectory = resolve("docs/phase-1-screenshots");
+const screenshotDirectory = resolve("test-results/phase-1-screenshots");
 const viewports = [1440, 1024, 768, 390, 360];
 const publicRoutes = ["/", "/destinations", "/guides", "/tours", "/login", "/register", "/register/agency", "/forgot-password", "/reset-password", "/verify"];
 
@@ -43,7 +43,9 @@ test("public pages stay within the viewport at required widths and save visual e
 
   await page.setViewportSize({ width: 1440, height: 940 });
   await page.goto("/tours");
-  const tourHref = await page.locator("a.tour-card").first().getAttribute("href");
+  const cards = page.locator("a.tour-card");
+  const tourHref = await cards.count() ? await cards.first().getAttribute("href") : null;
+  if (!tourHref) await expect(page.getByText("No active journeys are listed right now.")).toBeVisible();
   if (tourHref) {
     await page.goto(tourHref);
     await expect(page.getByRole("heading", { name: "Choose a local guide." })).toBeVisible();

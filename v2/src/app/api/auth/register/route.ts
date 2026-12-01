@@ -56,7 +56,7 @@ export async function POST(request: Request) {
             : {},
         },
         ...(accountType === "GUIDE" ? {
-          guideProfile: {
+          guideProfiles: {
             create: {
               name: userData.name,
               bio: "",
